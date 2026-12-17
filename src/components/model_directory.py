@@ -6,7 +6,7 @@ from components.navigation import navigate_to
 
 def _status_badge(is_ready: bool) -> str:
     cls = 'ready' if is_ready else 'pending'
-    txt = 'Ready' if is_ready else 'Model belum tersedia'
+    txt = 'Siap digunakan' if is_ready else 'Model belum tersedia'
     return f'<span class="studio-status {cls}"><span class="s-dot"></span>{txt}</span>'
 
 
@@ -15,9 +15,9 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
         '<section class="studio-section" id="model-directory">'
         '<div class="section-head-split">'
         '<div>'
-        '<span class="section-index-tag">01 / WORKSPACE DIRECTORY</span>'
-        '<h2 class="section-title">Choose a model.</h2>'
-        '<p class="section-sub">Select a model to start testing.</p>'
+        '<span class="section-index-tag">01 / DIREKTORI MODEL</span>'
+        '<h2 class="section-title">Pilih model. <span class="muted">Mulai pengujian langsung.</span></h2>'
+        '<p class="section-sub">Pilih salah satu arsitektur di bawah untuk menguji prediksi menggunakan data baru.</p>'
         '</div>'
         '</div>'
         '</section>',
@@ -27,19 +27,19 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
     items = [
         (
             '01',
-            'Image Classification',
+            'Klasifikasi Citra',
             'ResNet101',
-            'Rock, paper, scissors.',
+            'Gesture tangan batu, kertas, dan gunting.',
             load_svg('image_scan'),
-            f'<div class="dir-preview-thumb"><img src="{paper_uri}" alt="Hand gesture sample"></div>',
+            f'<div class="dir-preview-thumb"><img src="{paper_uri}" alt="Sampel gesture tangan"></div>',
             ready_map.get('image', False),
             'Image',
         ),
         (
             '02',
-            'Text Classification',
+            'Klasifikasi Sentimen Teks',
             'BERT',
-            'Product review sentiment.',
+            'Analisis sentimen ulasan produk.',
             load_svg('text_tokens'),
             '',
             ready_map.get('text', False),
@@ -47,9 +47,9 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
         ),
         (
             '03',
-            'Tabular Classification',
+            'Klasifikasi Data Tabular',
             'TabNet',
-            'Income classification.',
+            'Klasifikasi tingkat pendapatan (TL vs Scratch).',
             load_svg('tabular_grid'),
             '',
             ready_map.get('tabular', False),
@@ -77,7 +77,7 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
             with c_action:
                 with st.container(key=f'dir_open_{num}'):
                     st.button(
-                        'Open  ↗',
+                        'Buka  ↗',
                         key=f'btn_dir_open_{num}',
                         on_click=navigate_to,
                         args=(target_page,),
@@ -95,9 +95,9 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
                 f'<div class="dir-icon" style="width:44px;height:44px">{digit_icon}</div>'
                 f'<div>'
                 f'<div style="font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--text)">'
-                f'Extra Experiment &mdash; Logistic Regression</div>'
+                f'Eksperimen Tambahan &mdash; Logistic Regression</div>'
                 f'<div style="font-size:13.5px;color:var(--text-secondary)">'
-                f'Handwritten digits (8 &times; 8) &middot; Flask integration</div>'
+                f'Pengenalan angka tulisan tangan (8 &times; 8) &middot; Integrasi Flask</div>'
                 f'</div>'
                 f'</div>'
                 f'{_status_badge(extra_ready)}'
@@ -106,7 +106,7 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
             )
         with e_right:
             st.button(
-                'Open  ↗',
+                'Buka  ↗',
                 key='btn_dir_open_extra',
                 on_click=navigate_to,
                 args=('Extra',),

@@ -11,30 +11,30 @@ def _particles_html() -> str:
 
 
 def render_hero() -> None:
-    col_copy, col_vis = st.columns([0.92, 1.08], gap='large', vertical_alignment='center')
+    col_copy, col_vis = st.columns([0.96, 1.04], gap='large', vertical_alignment='center')
 
     with col_copy:
         st.markdown(
             f'<div class="studio-eyebrow">'
             f'<span class="live-dot"></span>'
-            f'<span>MACHINE LEARNING / MODULE 06</span>'
+            f'<span>PRAKTIKUM MACHINE LEARNING / MODUL 06</span>'
             f'<span class="sep">&middot;</span>'
             f'<span>Informatika UMM</span>'
             f'</div>'
             f'<h1 class="hero-headline">'
-            f'<span class="line-mask"><span class="hl-dark">Explore machine learning.</span></span>'
-            f'<span class="line-mask"><span class="hl-gray">See how models think.</span></span>'
+            f'<span class="line-mask"><span class="hl-dark">Eksplorasi model cerdas.</span></span>'
+            f'<span class="line-mask"><span class="hl-gray">Uji cara mesin berpikir.</span></span>'
             f'</h1>'
             f'<p class="hero-sub">'
-            f'Test image, text, and tabular models in one interactive workspace.'
+            f'Uji model klasifikasi citra, sentimen teks, dan data tabular secara langsung dalam satu ruang kerja interaktif.'
             f'</p>'
             f'<div class="hero-cta-row">'
             f'<a href="#model-directory" class="capsule-cta primary">'
-            f'<span>Explore Models</span>'
+            f'<span>Jelajahi Model</span>'
             f'<span class="capsule-circle">{ARROW_RIGHT_SVG}</span>'
             f'</a>'
             f'<a href="#evaluation-section" class="capsule-cta secondary">'
-            f'<span>View Evaluation</span>'
+            f'<span>Lihat Evaluasi</span>'
             f'<span class="capsule-circle">{ARROW_RIGHT_SVG}</span>'
             f'</a>'
             f'</div>',
@@ -43,9 +43,9 @@ def render_hero() -> None:
 
     with col_vis:
         if hasattr(st, 'iframe'):
-            st.iframe(_particles_html(), height=372)
+            st.iframe(_particles_html(), height=384)
         else:
-            components.html(_particles_html(), height=372, scrolling=False)
+            components.html(_particles_html(), height=384, scrolling=False)
 
     st.markdown(
         '<div class="wordmark-wrap">'

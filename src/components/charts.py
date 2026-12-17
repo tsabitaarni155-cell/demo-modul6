@@ -1,9 +1,8 @@
 import html
 
-# 100% exact ground-truth confusion matrices from Module 5 notebook outputs & extra/digits_model.joblib
 CONFUSION_MATRICES = {
     'ResNet101': {
-        'labels': ['paper', 'rock', 'scissors'],
+        'labels': ['Kertas', 'Batu', 'Gunting'],
         'matrix': [
             [126, 0, 0],
             [0, 126, 0],
@@ -11,7 +10,7 @@ CONFUSION_MATRICES = {
         ],
     },
     'BERT': {
-        'labels': ['negative', 'neutral', 'positive'],
+        'labels': ['Negatif', 'Netral', 'Positif'],
         'matrix': [
             [123, 38, 5],
             [61, 514, 99],
@@ -32,7 +31,7 @@ CONFUSION_MATRICES = {
             [292, 1284],
         ],
     },
-    'Digits (Extra)': {
+    'Digits (Ekstra)': {
         'labels': ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
         'matrix': [
             [36, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -49,7 +48,6 @@ CONFUSION_MATRICES = {
     },
 }
 
-# Exact epoch-by-epoch training & validation records from evidence/01..03_original_outputs.txt
 TRAINING_CURVES = {
     'ResNet101': {
         'epochs': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -83,7 +81,7 @@ TRAINING_CURVES = {
 
 
 def confusion_matrix_html(model_key: str) -> str:
-    """Render a sleek, studio-grade HTML confusion matrix matching the ML Studio design system."""
+    """Render matriks konfusi modern dengan angka evaluasi asli notebook Modul 5."""
     data = CONFUSION_MATRICES[model_key]
     labels = data['labels']
     matrix = data['matrix']
@@ -107,7 +105,7 @@ def confusion_matrix_html(model_key: str) -> str:
                 alpha = 0.72 + 0.28 * ratio
                 bg = f'rgba(20, 61, 255, {alpha:.3f})'
                 fg = '#FFFFFF'
-                sub_fg = 'rgba(255, 255, 255, 0.78)'
+                sub_fg = 'rgba(255, 255, 255, 0.8)'
                 border = 'rgba(20, 61, 255, 0.9)'
             elif val > 0:
                 alpha = min(0.32, 0.07 + ratio * 0.42)
@@ -124,7 +122,7 @@ def confusion_matrix_html(model_key: str) -> str:
             if compact:
                 cells_html.append(
                     f'<div class="cm-cell compact" style="background:{bg};color:{fg};border-color:{border}" '
-                    f'title="Actual {html.escape(labels[r_idx])} → Predicted {html.escape(labels[c_idx])}: {val} ({ratio:.1%})">'
+                    f'title="Aktual {html.escape(labels[r_idx])} → Prediksi {html.escape(labels[c_idx])}: {val} ({ratio:.1%})">'
                     f'<strong>{val}</strong></div>'
                 )
             else:
@@ -147,18 +145,18 @@ def confusion_matrix_html(model_key: str) -> str:
     return (
         f'<div class="cm-studio-card {"is-compact" if compact else ""}">'
         f'<div class="cm-card-top">'
-        f'<span class="cm-tag">CONFUSION MATRIX</span>'
-        f'<span class="cm-meta">N = {total:,} TEST SAMPLES</span>'
+        f'<span class="cm-tag">MATRIKS KONFUSI</span>'
+        f'<span class="cm-meta">N = {total:,} SAMPEL UJI</span>'
         f'</div>'
-        f'<div class="cm-pred-caption">Predicted class &rarr;</div>'
+        f'<div class="cm-pred-caption">Kelas terprediksi &rarr;</div>'
         f'<div class="cm-header-row" style="{header_grid}">'
-        f'<div class="cm-corner">Actual &darr;</div>'
+        f'<div class="cm-corner">Aktual &darr;</div>'
         f'{col_headers}'
         f'</div>'
         f'<div class="cm-body">{"".join(rows_html)}</div>'
         f'<div class="cm-legend">'
-        f'<span><i class="lg-diag"></i>Diagonal (Correct)</span>'
-        f'<span><i class="lg-off"></i>Off-diagonal (Misclassified)</span>'
+        f'<span><i class="lg-diag"></i>Diagonal (Prediksi Benar)</span>'
+        f'<span><i class="lg-off"></i>Non-diagonal (Salah Klasifikasi)</span>'
         f'</div>'
         f'</div>'
     )
@@ -209,8 +207,8 @@ def _svg_line_panel(epochs: list[int], train_vals: list[float], val_vals: list[f
     return (
         f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{html.escape(title)}">'
         f'<text x="{pad_l}" y="16" font-size="12" font-weight="700" fill="#141414" font-family="Manrope,sans-serif">{html.escape(title)}</text>'
-        f'<circle cx="{w - 122}" cy="12" r="3.5" fill="#141414"/><text x="{w - 114}" y="15.5" font-size="10" fill="#686868" font-family="IBM Plex Mono,monospace">Train</text>'
-        f'<circle cx="{w - 62}" cy="12" r="3.5" fill="#143DFF"/><text x="{w - 54}" y="15.5" font-size="10" fill="#143DFF" font-family="IBM Plex Mono,monospace">Val</text>'
+        f'<circle cx="{w - 134}" cy="12" r="3.5" fill="#141414"/><text x="{w - 126}" y="15.5" font-size="10" fill="#686868" font-family="IBM Plex Mono,monospace">Latih</text>'
+        f'<circle cx="{w - 74}" cy="12" r="3.5" fill="#143DFF"/><text x="{w - 66}" y="15.5" font-size="10" fill="#143DFF" font-family="IBM Plex Mono,monospace">Validasi</text>'
         f'{"".join(grids)}{"".join(x_labels)}'
         f'<polyline fill="none" stroke="#141414" stroke-width="1.8" stroke-dasharray="3 3" points="{tr_pts}"/>'
         f'<polyline fill="none" stroke="#143DFF" stroke-width="2.2" points="{va_pts}"/>'
@@ -223,8 +221,8 @@ def training_curves_html(model_key: str) -> str:
     if model_key not in TRAINING_CURVES:
         return ''
     c = TRAINING_CURVES[model_key]
-    acc_svg = _svg_line_panel(c['epochs'], c['train_acc'], c['val_acc'], 'Accuracy', is_pct=True)
-    loss_svg = _svg_line_panel(c['epochs'], c['train_loss'], c['val_loss'], 'Loss', is_pct=False)
+    acc_svg = _svg_line_panel(c['epochs'], c['train_acc'], c['val_acc'], 'Kurva Akurasi', is_pct=True)
+    loss_svg = _svg_line_panel(c['epochs'], c['train_loss'], c['val_loss'], 'Kurva Loss', is_pct=False)
     return (
         f'<div class="studio-curves-grid">'
         f'<div class="studio-curve-card">{acc_svg}</div>'

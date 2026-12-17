@@ -91,11 +91,11 @@ iframe,
   padding: 18px 52px 72px !important;
 }
 
-/* Typography Hierarchy — NEVER set global p color so button <p> stays sharp */
+/* Typography Hierarchy — Balanced Modern Swiss Kerning */
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
   color: var(--text);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.028em;
   margin: 0;
 }
 
@@ -684,17 +684,17 @@ h1, h2, h3, h4, .font-display {
 
 .hero-headline {
   font-family: var(--font-display);
-  font-size: clamp(36px, 3.9vw, 58px);
+  font-size: clamp(36px, 3.85vw, 56px);
   font-weight: 700;
-  line-height: 1.07;
-  letter-spacing: -0.045em;
-  margin: 0 0 18px;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  margin: 0 0 20px;
 }
 
 .hero-headline .line-mask {
   display: block;
   overflow: hidden;
-  padding-bottom: 3px;
+  padding-bottom: 4px;
 }
 
 .hero-headline .hl-dark {
@@ -703,16 +703,16 @@ h1, h2, h3, h4, .font-display {
 }
 
 .hero-headline .hl-gray {
-  color: #828690;
+  color: #7C818C;
   display: block;
 }
 
 .hero-sub {
-  font-size: clamp(15px, 1.15vw, 17px);
-  line-height: 1.6;
+  font-size: clamp(15px, 1.12vw, 16.5px);
+  line-height: 1.65;
   color: var(--text-secondary);
-  max-width: 440px;
-  margin: 0 0 28px;
+  max-width: 470px;
+  margin: 0 0 30px;
 }
 
 .hero-cta-row {
@@ -789,8 +789,8 @@ h1, h2, h3, h4, .font-display {
 }
 
 .wordmark-wrap {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 28px;
+  padding: 22px 0 6px;
   border-top: 1px solid var(--border);
   overflow: hidden;
   user-select: none;
@@ -799,9 +799,10 @@ h1, h2, h3, h4, .font-display {
 .studio-wordmark {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(46px, 10.2vw, 136px);
-  line-height: 0.94;
-  letter-spacing: -0.052em;
+  font-size: clamp(46px, 10.6vw, 142px);
+  line-height: 0.96;
+  letter-spacing: -0.032em;
+  word-spacing: 0.16em;
   color: var(--text);
   white-space: nowrap;
   text-align: center;
@@ -836,10 +837,10 @@ h1, h2, h3, h4, .font-display {
 
 .section-title {
   font-family: var(--font-display);
-  font-size: clamp(28px, 2.9vw, 38px);
+  font-size: clamp(28px, 2.8vw, 38px);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   color: var(--text);
 }
 
@@ -1247,11 +1248,11 @@ div[class*="st-key-dir_row_"]:hover .dir-icon {
 }
 
 .ws-page-header h1 {
-  font-size: clamp(32px, 3.5vw, 48px);
+  font-size: clamp(32px, 3.4vw, 46px);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
-  margin: 6px 0 6px;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  margin: 6px 0 8px;
 }
 
 .ws-page-header p {

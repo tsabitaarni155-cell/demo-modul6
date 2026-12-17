@@ -13,9 +13,9 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
         '<section class="studio-section" id="evaluation-section">'
         '<div class="section-head-split">'
         '<div>'
-        '<span class="section-index-tag">02 / HISTORICAL BENCHMARK</span>'
-        '<h2 class="section-title">Evaluation. <span class="muted">Notebook records.</span></h2>'
-        '<p class="section-sub">Metrik evaluasi historis dari notebook Modul 5 &mdash; terpisah dari hasil inferensi baru.</p>'
+        '<span class="section-index-tag">02 / TOLOK UKUR HISTORIS</span>'
+        '<h2 class="section-title">Evaluasi model. <span class="muted">Catatan notebook Modul 5.</span></h2>'
+        '<p class="section-sub">Metrik pengujian pada data uji (test set) asli masing-masing eksperimen, terpisah dari hasil inferensi baru.</p>'
         '</div>'
         '</div>'
         '</section>',
@@ -28,7 +28,6 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
 
     selected = st.session_state['studio_eval_selected']
 
-    # Sleek Studio Capsule Switcher Bar
     with st.container(key='eval_pill_bar'):
         pill_cols = st.columns(len(names), gap='small')
         for idx, (col_p, m_name) in enumerate(zip(pill_cols, names)):
@@ -46,9 +45,9 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
 
     st.markdown(
         f'<div class="eval-kpi-grid">'
-        f'<div class="eval-kpi"><small>Accuracy</small><strong>{rec["accuracy"]:.2%}</strong></div>'
-        f'<div class="eval-kpi"><small>Precision</small><strong>{rec["precision"]:.4f}</strong></div>'
-        f'<div class="eval-kpi"><small>Recall</small><strong>{rec["recall"]:.4f}</strong></div>'
+        f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
+        f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
+        f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
         f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
         f'</div>',
         unsafe_allow_html=True,
@@ -65,14 +64,14 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
             f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
             f'<div class="eval-spec-list">'
             f'<div><span>Dataset</span><strong>{html.escape(rec["dataset"])}</strong></div>'
-            f'<div><span>Test Split</span><strong>{rec["test_n"]:,} samples</strong></div>'
+            f'<div><span>Pembagian Uji</span><strong>{rec["test_n"]:,} sampel</strong></div>'
             f'</div>'
             f'</div>',
             unsafe_allow_html=True,
         )
         curves = training_curves_html(selected)
         if curves or rec.get('arch_summary'):
-            with st.expander('Training curves & architecture notes'):
+            with st.expander('Kurva pelatihan & catatan arsitektur'):
                 if curves:
                     st.markdown(curves, unsafe_allow_html=True)
                 st.caption(rec.get('arch_summary', ''))

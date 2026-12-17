@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ML Studio — Extra Experiment (Digits)</title>
+  <title>ML Studio — Eksperimen Tambahan (Digits)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body id="top">
   <div class="container">
-    <nav class="floating-nav" aria-label="Studio navigation">
+    <nav class="floating-nav" aria-label="Navigasi studio">
       <a class="brand-pill" href="{{ streamlit_url }}">
         <span class="brand-badge">
           <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -23,88 +23,88 @@
         <span class="nav-active-dot" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         </span>
-        <a class="nav-back" href="{{ streamlit_url }}">&larr; Back to Streamlit</a>
+        <a class="nav-back" href="{{ streamlit_url }}">&larr; Kembali ke Streamlit</a>
       </div>
     </nav>
 
     <header class="page-head">
       <div>
-        <span class="index-tag">04 / EXTRA EXPERIMENT &middot; FLASK</span>
-        <h1>Recognize <span class="muted">handwritten digits.</span></h1>
-        <p>Draw on the 8 &times; 8 matrix or load a held-out sklearn Digits sample.</p>
+        <span class="index-tag">04 / EKSPERIMEN TAMBAHAN &middot; FLASK</span>
+        <h1>Pengenalan <span class="muted">angka tulisan tangan.</span></h1>
+        <p>Gambar angka pada matriks 8 &times; 8 atau muat sampel data uji sklearn Digits.</p>
       </div>
-      <span class="status-badge"><i></i>Logistic Regression Ready</span>
+      <span class="status-badge"><i></i>Logistic Regression Siap</span>
     </header>
 
     <section class="workspace">
       <article class="panel">
-        <label for="samples">Sample dataset selector</label>
+        <label for="samples">Pilih sampel data uji</label>
         <select id="samples">
-          <option value="">Draw custom digit</option>
+          <option value="">Gambar manual pada kanvas</option>
           {% for s in samples %}
-          <option value="{{ loop.index0 }}">Sample #{{ loop.index }} &mdash; Digit {{ s.label }}</option>
+          <option value="{{ loop.index0 }}">Sampel #{{ loop.index }} &mdash; Angka {{ s.label }}</option>
           {% endfor %}
         </select>
 
         <div class="canvas-flex">
-          <div id="grid" role="group" aria-label="Interactive 8 by 8 pixel grid"></div>
+          <div id="grid" role="group" aria-label="Grid piksel interaktif 8 kali 8"></div>
           <div class="input-meta">
-            <label style="margin-bottom:10px">8 &times; 8 Input Vector</label>
+            <label style="margin-bottom:10px">Vektor Input 8 &times; 8</label>
             <div id="model-preview" aria-hidden="true"></div>
-            <div class="stat-line">Active: <strong id="stat-active">0 / 64</strong></div>
-            <div class="stat-line">Mean: <strong id="stat-mean">0.00</strong></div>
-            <div class="stat-line">Scale: <strong>0 &ndash; 16</strong></div>
+            <div class="stat-line">Aktif: <strong id="stat-active">0 / 64</strong></div>
+            <div class="stat-line">Rata-rata: <strong id="stat-mean">0.00</strong></div>
+            <div class="stat-line">Rentang: <strong>0 &ndash; 16</strong></div>
           </div>
         </div>
 
-        <p class="hint">Click or drag across cells to draw. Click an active cell to erase.</p>
+        <p class="hint">Klik atau seret pada kotak untuk menggambar. Klik kotak menyala untuk menghapus.</p>
 
         <div class="btn-row">
           <button id="run" type="button" class="btn-capsule btn-primary">
-            <span>Predict digit</span>
+            <span>Prediksi Angka</span>
             <span class="btn-circle">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
             </span>
           </button>
-          <button id="clear" type="button" class="btn-capsule btn-secondary">Clear</button>
+          <button id="clear" type="button" class="btn-capsule btn-secondary">Bersihkan</button>
         </div>
       </article>
 
       <article class="panel">
         <div class="pred-hero empty" id="pred-banner">
           <div>
-            <div class="pred-kicker">Predicted digit</div>
+            <div class="pred-kicker">Angka Terprediksi</div>
             <div id="result" aria-live="polite">&mdash;</div>
           </div>
           <div class="pred-stats">
-            <div>Confidence: <strong id="conf">&mdash;</strong></div>
-            <div>Latency: <strong id="latency">&mdash;</strong></div>
+            <div>Keyakinan: <strong id="conf">&mdash;</strong></div>
+            <div>Waktu: <strong id="latency">&mdash;</strong></div>
           </div>
         </div>
 
-        <p id="status" class="status-msg">Draw a digit or pick a sample, then click Predict digit.</p>
+        <p id="status" class="status-msg">Gambar angka atau pilih sampel data uji, lalu klik Prediksi Angka.</p>
         <div id="probs"></div>
       </article>
     </section>
 
     <details class="eval-expander">
       <summary>
-        <span>Evaluation record &amp; confusion matrix ({{ metrics.test_size }} test samples)</span>
-        <span style="font-family:var(--font-mono);font-size:12px;color:var(--primary)">EXPAND +</span>
+        <span>Catatan evaluasi &amp; matriks konfusi ({{ metrics.test_size }} sampel data uji)</span>
+        <span style="font-family:var(--font-mono);font-size:12px;color:var(--primary)">BUKA +</span>
       </summary>
       <div class="kpi-grid">
-        <div class="kpi-box"><small>Accuracy</small><strong>{{ '%.2f'|format(metrics.accuracy * 100) }}%</strong></div>
-        <div class="kpi-box"><small>Precision</small><strong>{{ '%.4f'|format(metrics.report['macro avg'].precision) }}</strong></div>
-        <div class="kpi-box"><small>Recall</small><strong>{{ '%.4f'|format(metrics.report['macro avg'].recall) }}</strong></div>
+        <div class="kpi-box"><small>Akurasi Uji</small><strong>{{ '%.2f'|format(metrics.accuracy * 100) }}%</strong></div>
+        <div class="kpi-box"><small>Presisi Makro</small><strong>{{ '%.4f'|format(metrics.report['macro avg'].precision) }}</strong></div>
+        <div class="kpi-box"><small>Recall Makro</small><strong>{{ '%.4f'|format(metrics.report['macro avg'].recall) }}</strong></div>
         <div class="kpi-box"><small>Macro F1</small><strong>{{ '%.4f'|format(metrics.macro_f1) }}</strong></div>
       </div>
-      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-bottom:10px">CONFUSION MATRIX &mdash; ACTUAL (ROWS) VS PREDICTED (COLUMNS)</div>
-      <div id="cm-host" class="cm-modern-grid" aria-label="10 by 10 Confusion Matrix"></div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-bottom:10px">MATRIKS KONFUSI &mdash; AKTUAL (BARIS) VS PREDIKSI (KOLOM)</div>
+      <div id="cm-host" class="cm-modern-grid" aria-label="Matriks Konfusi 10 kali 10"></div>
     </details>
 
     <footer>
-      <div><strong>ML Studio</strong>Machine Learning &mdash; Module 06 &middot; Informatika UMM</div>
-      <a class="top-link" href="#top">Back to top &uarr;</a>
+      <div><strong>ML Studio</strong>Praktikum Machine Learning &mdash; Modul 06 &middot; Informatika UMM</div>
+      <a class="top-link" href="#top">Kembali ke atas &uarr;</a>
     </footer>
   </div>
 
@@ -152,7 +152,7 @@
       latencyEl.textContent = '—';
       bannerEl.classList.add('empty');
       statusEl.className = 'status-msg';
-      statusEl.textContent = 'Draw a digit or pick a sample, then click Predict digit.';
+      statusEl.textContent = 'Gambar angka atau pilih sampel data uji, lalu klik Prediksi Angka.';
       probsEl.replaceChildren();
     }
 
@@ -160,7 +160,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pixel';
-      btn.setAttribute('aria-label', `Pixel ${i + 1}`);
+      btn.setAttribute('aria-label', `Piksel ${i + 1}`);
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         drawing = true;
@@ -215,7 +215,7 @@
       runBtn.disabled = true;
       resetOutput();
       const current = revision;
-      statusEl.textContent = 'Running Logistic Regression inference...';
+      statusEl.textContent = 'Menjalankan inferensi Logistic Regression...';
       const t0 = performance.now();
 
       try {
@@ -227,21 +227,21 @@
         const data = await resp.json();
         const elapsed = performance.now() - t0;
         if (current !== revision) return;
-        if (!resp.ok) throw new Error(data.error || 'Inference failed.');
+        if (!resp.ok) throw new Error(data.error || 'Inferensi gagal.');
 
         const ranked = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
         resultEl.textContent = data.prediction;
         confEl.textContent = `${(ranked[0][1] * 100).toFixed(2)}%`;
         latencyEl.textContent = `${elapsed.toFixed(1)} ms`;
         bannerEl.classList.remove('empty');
-        statusEl.textContent = 'Class probability distribution:';
+        statusEl.textContent = 'Distribusi probabilitas tiap kelas:';
 
         ranked.forEach(([digit, prob], idx) => {
           const row = document.createElement('div');
           row.className = 'prob-row';
           const lbl = document.createElement('span');
           lbl.className = 'prob-digit';
-          lbl.textContent = `D-${digit}`;
+          lbl.textContent = `A-${digit}`;
           const track = document.createElement('div');
           track.className = 'prob-track';
           const fill = document.createElement('div');
@@ -286,7 +286,7 @@
         const cell = document.createElement('div');
         cell.className = 'cm-modern-cell' + (r === c && val > 0 ? ' diag' : (val > 0 ? ' off' : ''));
         cell.textContent = val;
-        cell.title = `Actual ${r} -> Predicted ${c}: ${val}`;
+        cell.title = `Aktual ${r} -> Prediksi ${c}: ${val}`;
         cmHost.appendChild(cell);
       });
     });

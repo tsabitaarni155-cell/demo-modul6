@@ -3,6 +3,19 @@ import pandas as pd
 import streamlit as st
 from components.icons import load_svg, sentiment_svg
 
+CLASS_DISPLAY_ID = {
+    'paper': 'Kertas (paper)',
+    'rock': 'Batu (rock)',
+    'scissors': 'Gunting (scissors)',
+    'positive': 'Positif (positive)',
+    'neutral': 'Netral (neutral)',
+    'negative': 'Negatif (negative)',
+}
+
+
+def _display_label(raw_label: str) -> str:
+    return CLASS_DISPLAY_ID.get(str(raw_label).lower(), str(raw_label))
+
 
 def render_empty_state(icon_name: str, title: str, subtitle: str) -> None:
     svg = load_svg(icon_name)
@@ -34,7 +47,7 @@ def render_probability_bars(
         delay = idx * 55
         rows.append(
             f'<div class="prob-row">'
-            f'<span class="prob-name">{html.escape(str(label))}</span>'
+            f'<span class="prob-name">{html.escape(_display_label(label))}</span>'
             f'<div class="prob-track"><div class="{fill_cls}" style="width:{pct:.2f}%;animation-delay:{delay}ms"></div></div>'
             f'<span class="prob-pct">{prob:.2%}</span>'
             f'</div>'
@@ -65,17 +78,17 @@ def render_prediction_panel(
     elif tone == 'charcoal':
         card_cls += ' accent-charcoal'
 
-    latency_html = f'<span>Inference: {elapsed * 1000:.1f} ms</span>' if elapsed is not None else ''
+    latency_html = f'<span>Waktu inferensi: {elapsed * 1000:.1f} ms</span>' if elapsed is not None else ''
     st.markdown(
         f'<div class="pred-reveal">'
         f'<div class="{card_cls}">'
-        f'<div class="pred-kicker">Predicted class</div>'
+        f'<div class="pred-kicker">Kelas Terprediksi</div>'
         f'<div class="pred-class-row">'
-        f'<span class="pred-class-value">{html.escape(str(top_label))}</span>'
+        f'<span class="pred-class-value">{html.escape(_display_label(top_label))}</span>'
         f'{icon_html}'
         f'</div>'
         f'<div class="pred-metrics-inline">'
-        f'<span>Confidence: {top_prob:.2%}</span>'
+        f'<span>Keyakinan: {top_prob:.2%}</span>'
         f'{latency_html}'
         f'</div>'
         f'</div>'
@@ -91,8 +104,8 @@ def render_prediction_panel(
 
     st.write('')
     st.download_button(
-        'Download result (.csv)',
-        pd.DataFrame(ranked, columns=['class', 'probability']).to_csv(index=False),
+        'Unduh hasil prediksi (.csv)',
+        pd.DataFrame(ranked, columns=['kelas', 'probabilitas']).to_csv(index=False),
         file_name=f'{dl_key}.csv',
         mime='text/csv',
         key=dl_key,
@@ -112,7 +125,7 @@ def render_token_chips(tokens: list[str], max_len: int) -> None:
         )
     st.markdown(
         f'<div class="token-stream">'
-        f'<div class="token-stream-head"><span>BERT WordPiece Tokens</span><span>{len(tokens)} / {max_len}</span></div>'
+        f'<div class="token-stream-head"><span>Tokenisasi WordPiece BERT</span><span>{len(tokens)} / {max_len} token</span></div>'
         f'<div class="token-wrap">{"".join(chips)}</div>'
         f'</div>',
         unsafe_allow_html=True,
