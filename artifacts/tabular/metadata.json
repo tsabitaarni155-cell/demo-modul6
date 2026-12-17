@@ -1,0 +1,175 @@
+{
+  "columns": [
+    "age",
+    "workclass",
+    "fnlwgt",
+    "education",
+    "educational-num",
+    "marital-status",
+    "occupation",
+    "relationship",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week",
+    "native-country"
+  ],
+  "numeric": {
+    "age": {
+      "default": 37.0,
+      "min": 17.0,
+      "max": 90.0
+    },
+    "fnlwgt": {
+      "default": 177727.0,
+      "min": 13769.0,
+      "max": 1455435.0
+    },
+    "educational-num": {
+      "default": 10.0,
+      "min": 1.0,
+      "max": 16.0
+    },
+    "capital-gain": {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 99999.0
+    },
+    "capital-loss": {
+      "default": 0.0,
+      "min": 0.0,
+      "max": 3900.0
+    },
+    "hours-per-week": {
+      "default": 40.0,
+      "min": 1.0,
+      "max": 99.0
+    }
+  },
+  "categorical": {
+    "workclass": [
+      "Federal-gov",
+      "Local-gov",
+      "Never-worked",
+      "Private",
+      "Self-emp-inc",
+      "Self-emp-not-inc",
+      "State-gov",
+      "Without-pay"
+    ],
+    "education": [
+      "10th",
+      "11th",
+      "12th",
+      "1st-4th",
+      "5th-6th",
+      "7th-8th",
+      "9th",
+      "Assoc-acdm",
+      "Assoc-voc",
+      "Bachelors",
+      "Doctorate",
+      "HS-grad",
+      "Masters",
+      "Preschool",
+      "Prof-school",
+      "Some-college"
+    ],
+    "marital-status": [
+      "Divorced",
+      "Married-AF-spouse",
+      "Married-civ-spouse",
+      "Married-spouse-absent",
+      "Never-married",
+      "Separated",
+      "Widowed"
+    ],
+    "occupation": [
+      "Adm-clerical",
+      "Armed-Forces",
+      "Craft-repair",
+      "Exec-managerial",
+      "Farming-fishing",
+      "Handlers-cleaners",
+      "Machine-op-inspct",
+      "Other-service",
+      "Priv-house-serv",
+      "Prof-specialty",
+      "Protective-serv",
+      "Sales",
+      "Tech-support",
+      "Transport-moving"
+    ],
+    "relationship": [
+      "Husband",
+      "Not-in-family",
+      "Other-relative",
+      "Own-child",
+      "Unmarried",
+      "Wife"
+    ],
+    "native-country": [
+      "Cambodia",
+      "Canada",
+      "China",
+      "Columbia",
+      "Cuba",
+      "Dominican-Republic",
+      "Ecuador",
+      "El-Salvador",
+      "England",
+      "France",
+      "Germany",
+      "Greece",
+      "Guatemala",
+      "Haiti",
+      "Holand-Netherlands",
+      "Honduras",
+      "Hong",
+      "Hungary",
+      "India",
+      "Iran",
+      "Ireland",
+      "Italy",
+      "Jamaica",
+      "Japan",
+      "Laos",
+      "Mexico",
+      "Nicaragua",
+      "Outlying-US(Guam-USVI-etc)",
+      "Peru",
+      "Philippines",
+      "Poland",
+      "Portugal",
+      "Puerto-Rico",
+      "Scotland",
+      "South",
+      "Taiwan",
+      "Thailand",
+      "Trinadad&Tobago",
+      "United-States",
+      "Vietnam",
+      "Yugoslavia"
+    ]
+  },
+  "classes": [
+    0,
+    1
+  ],
+  "sklearn": "1.8.0",
+  "input_dim": 98,
+  "metrics": [
+    {
+      "model": "Transfer Learning",
+      "accuracy": 0.8209839052535681,
+      "macro_f1": 0.7789119054275576,
+      "weighted_f1": 0.8291991478231443
+    },
+    {
+      "model": "From Scratch",
+      "accuracy": 0.8217430914060128,
+      "macro_f1": 0.7784261489081792,
+      "weighted_f1": 0.8295080103565173
+    }
+  ],
+  "test_size": 6586
+}

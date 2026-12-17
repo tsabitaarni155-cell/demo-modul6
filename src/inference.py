@@ -237,7 +237,11 @@ def tabular_input(values, meta, prep):
 def predict_tabular(bundle, values):
     prep, models, meta = bundle
     a = tabular_input(values, meta, prep)
+    classes = meta.get('classes', [0, 1])
     return {
-        name: {'<=50K' if int(c) == 0 else '>50K': float(p) for c, p in zip(clf.classes_, clf.predict_proba(a)[0])}
+        name: {
+            '<=50K' if int(c) == 0 else '>50K': float(p)
+            for c, p in zip(getattr(clf, 'classes_', classes), clf.predict_proba(a)[0])
+        }
         for name, clf in models.items()
     }
