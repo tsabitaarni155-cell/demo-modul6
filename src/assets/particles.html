@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: none;
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .hud {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid #E8E8E8;
+      font-size: 11px;
+      color: #686868;
+      letter-spacing: 0.04em;
+    }
+    .hud-dots {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border-radius: 50%;
+      border: none;
+      background: #D2D5DC;
+      cursor: pointer;
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+    .hud-dot.active {
+      background: #143DFF;
+      transform: scale(1.25);
+    }
+    .hud-dot:focus-visible {
+      outline: 2px solid #143DFF;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="canvas" aria-label="Interactive Machine Learning particle visualization"></canvas>
+    <div class="hud">
+      <span id="label">01 / NEURAL NETWORK</span>
+      <div class="hud-dots" role="tablist" aria-label="Particle formations">
+        <button class="hud-dot active" type="button" data-idx="0" aria-label="Neural Network"></button>
+        <button class="hud-dot" type="button" data-idx="1" aria-label="Image Matrix"></button>
+        <button class="hud-dot" type="button" data-idx="2" aria-label="Text Tokens"></button>
+        <button class="hud-dot" type="button" data-idx="3" aria-label="Tabular Grid"></button>
+        <button class="hud-dot" type="button" data-idx="4" aria-label="ML Monogram"></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const labelEl = document.getElementById('label');
+      const dotBtns = Array.from(document.querySelectorAll('.hud-dot'));
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const STAGES = [
+        '01 / NEURAL NETWORK',
+        '02 / IMAGE MATRIX',
+        '03 / TEXT TOKENS',
+        '04 / TABULAR GRID',
+        '05 / ML MONOGRAM'
+      ];
+
+      const HOLD_MS = 4600;
+      const MORPH_MS = 1250;
+      const CYCLE_MS = HOLD_MS + MORPH_MS;
+
+      let width = 520;
+      let height = 390;
+      let dpr = 1;
+      let count = 640;
+      let formations = [];
+      let particles = [];
+
+      let currentIdx = 0;
+      let nextIdx = 1;
+      let stageStart = performance.now();
+      let manualHoldUntil = 0;
+      let running = true;
+      let rafId = null;
+
+      const mouse = { x: -9999, y: -9999, active: false };
+
+      function easeInOutQuint(t) {
+        return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+      }
+
+      // Sample structured points inside a Normalized [-1, 1] coordinate space snapped to a crisp dot-matrix grid
+      function snapGrid(points, targetCount) {
+        const out = [];
+        if (!points.length) return out;
+        for (let i = 0; i < targetCount; i++) {
+          const src = points[Math.floor((i * points.length) / targetCount) % points.length];
+          out.push({ x: src.x, y: src.y, accent: src.accent || 0 });
+        }
+        return out;
+      }
+
+      function fillDisk(arr, cx, cy, r, step, accent = 1) {
+        for (let x = cx - r; x <= cx + r; x += step) {
+          for (let y = cy - r; y <= cy + r; y += step) {
+            if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) {
+              arr.push({ x, y, accent });
+            }
+          }
+        }
+      }
+
+      function fillRect(arr, x0, y0, x1, y1, step, accent = 1) {
+        for (let x = x0; x <= x1 + 0.0001; x += step) {
+          for (let y = y0; y <= y1 + 0.0001; y += step) {
+            arr.push({ x, y, accent });
+          }
+        }
+      }
+
+      function fillSegment(arr, x0, y0, x1, y1, thickness, step, accent = 1) {
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len = Math.hypot(dx, dy) || 1;
+        const steps = Math.max(2, Math.ceil(len / step));
+        const nx = -dy / len;
+        const ny = dx / len;
+        const half = thickness / 2;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const bx = x0 + dx * t;
+          const by = y0 + dy * t;
+          for (let w = -half; w <= half + 0.0001; w += step) {
+            arr.push({ x: bx + nx * w, y: by + ny * w, accent });
+          }
+        }
+      }
+
+      function buildFormations(n) {
+        const step = n > 450 ? 0.036 : 0.048;
+
+        // 1. Neural Network (4 layers of dense dot-nodes + dotted pathways)
+        const f1 = [];
+        const layers = [
+          [-0.72, [-0.46, 0, 0.46]],
+          [-0.24, [-0.62, -0.21, 0.21, 0.62]],
+          [0.26, [-0.62, -0.21, 0.21, 0.62]],
+          [0.74, [-0.42, 0, 0.42]]
+        ];
+        layers.forEach(([lx, ys], li) => {
+          ys.forEach((ly, ni) => {
+            fillDisk(f1, lx, ly, 0.115, step, (li + ni) % 2 === 0 ? 1 : 0.82);
+          });
+        });
+        for (let l = 0; l < layers.length - 1; l++) {
+          const [xA, ysA] = layers[l];
+          const [xB, ysB] = layers[l + 1];
+          ysA.forEach((yA, iA) => {
+            ysB.forEach((yB, iB) => {
+              if ((iA + iB + l) % 2 === 0) {
+                for (let s = 2; s <= 7; s++) {
+                  const t = s / 9;
+                  f1.push({ x: xA + (xB - xA) * t, y: yA + (yB - yA) * t, accent: 0.45 });
+                }
+              }
+            });
+          });
+        }
+
+        // 2. Image Pixel Matrix (2D spatial convolution grid + corner brackets)
+        const f2 = [];
+        const gStep = step * 1.32;
+        for (let r = -6; r <= 6; r++) {
+          for (let c = -6; c <= 6; c++) {
+            const gx = c * 0.105;
+            const gy = r * 0.105;
+            const dist = Math.hypot(c, r);
+            const inKernel = Math.abs(c - 1) <= 2 && Math.abs(r + 1) <= 2;
+            if (dist <= 6.2) {
+              fillRect(f2, gx - 0.024, gy - 0.024, gx + 0.024, gy + 0.024, gStep, inKernel ? 1 : 0.55);
+            }
+          }
+        }
+        // Viewfinder corner brackets
+        [[-0.84, -0.80, 1, 1], [0.84, -0.80, -1, 1], [-0.84, 0.80, 1, -1], [0.84, 0.80, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+          fillSegment(f2, cx, cy, cx + sx * 0.22, cy, 0.03, step, 1);
+          fillSegment(f2, cx, cy, cx, cy + sy * 0.22, 0.03, step, 1);
+        });
+
+        // 3. Text Token Representation ([CLS] + staggered embedding blocks)
+        const f3 = [];
+        const rows = [
+          [[-0.82, -0.44, 1], [-0.34, 0.22, 0.78], [0.32, 0.78, 1]],
+          [[-0.82, -0.18, 0.75], [-0.08, 0.46, 1], [0.56, 0.82, 0.6]],
+          [[-0.82, -0.36, 1], [-0.26, 0.36, 0.82], [0.46, 0.78, 1]],
+          [[-0.82, -0.52, 0.65], [-0.42, 0.14, 1]]
+        ];
+        const rowYs = [-0.52, -0.17, 0.18, 0.53];
+        rows.forEach((segs, ri) => {
+          const yc = rowYs[ri];
+          segs.forEach(([x0, x1, acc]) => {
+            fillRect(f3, x0, yc - 0.095, x1, yc + 0.095, step, acc);
+          });
+        });
+
+        // 4. Tabular Data Grid (structured rows x columns with highlighted TabNet feature masks)
+        const f4 = [];
+        const colsX = [-0.66, -0.22, 0.22, 0.66];
+        const tabYs = [-0.58, -0.29, 0.0, 0.29, 0.58];
+        tabYs.forEach((ry, ri) => {
+          colsX.forEach((cx, ci) => {
+            const activeMask = ri === 0 || (ci === 1 && ri % 2 === 1) || (ci === 3 && ri >= 2);
+            fillRect(f4, cx - 0.16, ry - 0.082, cx + 0.16, ry + 0.082, step, activeMask ? 1 : 0.48);
+          });
+        });
+
+        // 5. ML Studio Architectural Monogram (crisp dot-matrix 'M' + 'L' + accent dot)
+        const f5 = [];
+        // Letter M
+        fillSegment(f5, -0.78, 0.56, -0.78, -0.56, 0.14, step, 1);
+        fillSegment(f5, -0.76, -0.52, -0.40, 0.14, 0.13, step, 1);
+        fillSegment(f5, -0.40, 0.14, -0.04, -0.52, 0.13, step, 1);
+        fillSegment(f5, -0.02, -0.56, -0.02, 0.56, 0.14, step, 1);
+        // Letter L
+        fillSegment(f5, 0.28, -0.56, 0.28, 0.56, 0.14, step, 1);
+        fillSegment(f5, 0.28, 0.49, 0.78, 0.49, 0.14, step, 1);
+        // Signature accent circle top-right of L
+        fillDisk(f5, 0.66, -0.36, 0.14, step, 0.85);
+
+        return [f1, f2, f3, f4, f5].map((pts) => snapGrid(pts, n));
+      }
+
+      function setActiveDot(idx) {
+        labelEl.textContent = STAGES[idx];
+        dotBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+      }
+
+      function initScene() {
+        const rect = canvas.getBoundingClientRect();
+        width = Math.max(260, rect.width || 520);
+        height = Math.max(240, rect.height || 390);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const desired = width < 480 ? 340 : 660;
+        if (desired !== count || !formations.length) {
+          count = desired;
+          formations = buildFormations(count);
+          particles = formations[currentIdx].map((pt) => ({
+            x: width * 0.5 + pt.x * Math.min(width, height) * 0.44,
+            y: height * 0.5 + pt.y * Math.min(width, height) * 0.44,
+            ox: 0,
+            oy: 0
+          }));
+        }
+        if (reducedMotion) {
+          drawStatic();
+        }
+      }
+
+      function drawStatic() {
+        ctx.clearRect(0, 0, width, height);
+        const scale = Math.min(width, height) * 0.44;
+        const cx = width * 0.5;
+        const cy = height * 0.5 - 8;
+        const r = width < 480 ? 2.1 : 2.35;
+        const pts = formations[currentIdx];
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          ctx.fillStyle = p.accent > 0.7 ? '#143DFF' : 'rgba(20, 61, 255, 0.42)';
+          ctx.beginPath();
+          ctx.arc(cx + p.x * scale, cy + p.y * scale, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function render(now) {
+        if (!running) {
+          rafId = null;
+          return;
+        }
+
+        const elapsed = now - stageStart;
+        if (now > manualHoldUntil && elapsed >= CYCLE_MS) {
+          currentIdx = nextIdx;
+          nextIdx = (currentIdx + 1) % formations.length;
+          stageStart = now;
+          setActiveDot(currentIdx);
+        }
+
+        let morphT = 0;
+        const localElapsed = now - stageStart;
+        if (now <= manualHoldUntil) {
+          morphT = Math.min(1, localElapsed / 650);
+        } else if (localElapsed > HOLD_MS) {
+          morphT = Math.min(1, (localElapsed - HOLD_MS) / MORPH_MS);
+        }
+        const eased = easeInOutQuint(morphT);
+
+        ctx.clearRect(0, 0, width, height);
+        const scale = Math.min(width, height) * 0.44;
+        const cx = width * 0.5;
+        const cy = height * 0.5 - 8;
+        const dotRadius = width < 480 ? 2.0 : 2.3;
+        const repelRadius = 86;
+
+        const srcArr = now <= manualHoldUntil ? formations[nextIdx] : formations[currentIdx];
+        const dstArr = now <= manualHoldUntil ? formations[currentIdx] : (morphT > 0 ? formations[nextIdx] : formations[currentIdx]);
+
+        for (let i = 0; i < count; i++) {
+          const a = srcArr[i];
+          const b = dstArr[i];
+          const txNorm = a.x + (b.x - a.x) * eased;
+          const tyNorm = a.y + (b.y - a.y) * eased;
+          const acc = a.accent + (b.accent - a.accent) * eased;
+
+          // Subtle calm breathing wave
+          const wave = Math.sin(now * 0.0018 + i * 0.07) * 1.1;
+          const tx = cx + txNorm * scale;
+          const ty = cy + tyNorm * scale + wave;
+
+          const p = particles[i];
+          if (mouse.active) {
+            const dx = (tx + p.ox) - mouse.x;
+            const dy = (ty + p.oy) - mouse.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < repelRadius && dist > 0.1) {
+              const force = Math.pow(1 - dist / repelRadius, 2) * 26;
+              p.ox += ((dx / dist) * force - p.ox) * 0.22;
+              p.oy += ((dy / dist) * force - p.oy) * 0.22;
+            } else {
+              p.ox *= 0.88;
+              p.oy *= 0.88;
+            }
+          } else {
+            p.ox *= 0.88;
+            p.oy *= 0.88;
+          }
+
+          p.x += (tx + p.ox - p.x) * 0.24;
+          p.y += (ty + p.oy - p.y) * 0.24;
+
+          ctx.fillStyle = acc > 0.72 ? '#143DFF' : 'rgba(20, 61, 255, 0.44)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, dotRadius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        rafId = requestAnimationFrame(render);
+      }
+
+      function startLoop() {
+        if (reducedMotion) {
+          drawStatic();
+          return;
+        }
+        if (!rafId && running) {
+          rafId = requestAnimationFrame(render);
+        }
+      }
+
+      dotBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.idx);
+          if (target === currentIdx) return;
+          nextIdx = currentIdx;
+          currentIdx = target;
+          stageStart = performance.now();
+          manualHoldUntil = stageStart + 5200;
+          setActiveDot(currentIdx);
+          if (reducedMotion) {
+            drawStatic();
+          } else {
+            // Reset next automatic transition after manual hold
+            setTimeout(() => {
+              if (performance.now() >= manualHoldUntil - 50) {
+                nextIdx = (currentIdx + 1) % formations.length;
+                stageStart = performance.now();
+              }
+            }, 5250);
+          }
+        });
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const r = canvas.getBoundingClientRect();
+        mouse.x = e.clientX - r.left;
+        mouse.y = e.clientY - r.top;
+        mouse.active = true;
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        mouse.active = false;
+      });
+
+      window.addEventListener('resize', initScene);
+
+      document.addEventListener('visibilitychange', () => {
+        running = !document.hidden;
+        if (running) startLoop();
+      });
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          const vis = entries.some((en) => en.isIntersecting);
+          running = vis && !document.hidden;
+          if (running) startLoop();
+        }, { threshold: 0.05 });
+        io.observe(canvas);
+      }
+
+      initScene();
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

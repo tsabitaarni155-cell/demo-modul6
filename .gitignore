@@ -5,9 +5,16 @@ __pycache__/
 *.pyc
 *.pyo
 
-# Raw datasets & temporary export archives (keep out of Git)
+# Secrets & environment variables
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Raw datasets & temporary export/backup archives (never commit to Git)
 citra.zip
 teks.csv
 tabular.csv
 artifacts_*.zip
+Modul6_ML_Studio_artifacts.zip
+deployment_artifacts/
 *.tmp

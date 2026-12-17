@@ -1,18 +1,26 @@
-from pathlib import Path
+import gc
 import json
+import os
+from pathlib import Path
 import re
 import numpy as np
 import pandas as pd
 from PIL import Image, ImageOps
+
+os.environ.setdefault('CUDA_VISIBLE_DEVICES', '-1')
+os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts'
 
 REQUIRED = {
     'image': ('metadata.json', 'resnet101.weights.h5'),
-    'text': ('metadata.json', 'config.json', 'model.safetensors', 'tokenizer_config.json'),
+    'text': ('metadata.json', 'config.json', 'model.safetensors', 'tokenizer_config.json', 'vocab.txt'),
     'tabular': ('metadata.json', 'preprocessor.joblib', 'tabnet_tl.zip', 'tabnet_scratch.zip'),
 }
+
+BINARY_EXTENSIONS = ('.h5', '.keras', '.safetensors', '.pt', '.pth', '.bin', '.joblib', '.zip')
+LFS_POINTER_HEADER = b'version https://git-lfs.github.com/spec/v1'
 
 EXPORT_NOTEBOOKS = {
     'image': 'notebooks/export/01_Module5_Export.ipynb',
@@ -27,8 +35,18 @@ EXPECTED_META_KEYS = {
 }
 
 
+def is_lfs_pointer(path: Path) -> bool:
+    """Detect whether a file on disk is an unpulled Git LFS pointer rather than actual binary weights."""
+    try:
+        with path.open('rb') as fh:
+            head = fh.read(64)
+        return head.startswith(LFS_POINTER_HEADER)
+    except OSError:
+        return False
+
+
 def inspect_artifact(kind):
-    """Run automated file, schema, and preprocessing compatibility checks before inference."""
+    """Run automated file, Git LFS pointer, schema, and preprocessing checks before inference."""
     if kind not in REQUIRED:
         raise ValueError(f'Jenis model tidak dikenal: {kind}')
     folder = ARTIFACTS / kind
@@ -45,6 +63,8 @@ def inspect_artifact(kind):
             files.append((name, True, size))
             if size == 0:
                 errors.append(f'File {name} kosong (0 byte).')
+            elif name.endswith(BINARY_EXTENSIONS) and is_lfs_pointer(path):
+                errors.append(f'File {name} masih berupa Git LFS pointer (objek biner belum terunduh).')
         else:
             files.append((name, False, 0))
             missing.append(name)
@@ -132,10 +152,16 @@ def load_image():
     check = inspect_artifact('image')
     if not check['ready']:
         raise RuntimeError('Artefak ResNet101 belum siap: ' + '; '.join(check['missing_files'] + check['errors']))
+    import tensorflow as tf
     from tensorflow import keras
     from tensorflow.keras import layers
     from tensorflow.keras.applications import ResNet101
     from tensorflow.keras.applications.resnet import preprocess_input
+
+    try:
+        tf.config.set_visible_devices([], 'GPU')
+    except Exception:
+        pass
 
     meta = metadata('image')
     h, w = meta.get('image_size', [224, 224])
@@ -154,14 +180,16 @@ def load_image():
     x = layers.Dropout(0.3)(x)
     model = keras.Model(inputs, layers.Dense(len(meta['classes']), activation='softmax')(x), name='resnet101_transfer')
     model.load_weights(ARTIFACTS / 'image' / 'resnet101.weights.h5')
+    gc.collect()
     return model, meta
 
 
 def predict_image(bundle, image):
     model, meta = bundle
     size = tuple(meta.get('image_size', (224, 224)))
-    probs = model(image_input(image, target_size=size), training=False).numpy()[0].astype(float)
-    return dict(zip(meta['classes'], probs))
+    batch = image_input(image, target_size=size)
+    probs = model(batch, training=False).numpy()[0]
+    return {str(cls): float(p) for cls, p in zip(meta['classes'], probs)}
 
 
 def load_text():
@@ -176,7 +204,11 @@ def load_text():
     model = AutoModelForSequenceClassification.from_pretrained(folder, local_files_only=True)
     if model.config.num_labels != len(meta['classes']):
         raise RuntimeError(f"Jumlah label model ({model.config.num_labels}) tidak sesuai metadata ({len(meta['classes'])}).")
+    model.to('cpu')
     model.eval()
+    for param in model.parameters():
+        param.requires_grad_(False)
+    gc.collect()
     return tokenizer, model, meta
 
 
@@ -190,7 +222,7 @@ def predict_text(bundle, text):
     inputs = tokenizer(text, return_tensors='pt', truncation=True, max_length=meta['max_length'])
     with torch.inference_mode():
         p = torch.softmax(model(**inputs).logits, dim=-1)[0].cpu().numpy()
-    return dict(zip(meta['classes'], p.astype(float)))
+    return {str(cls): float(val) for cls, val in zip(meta['classes'], p)}
 
 
 def tokenize_text(bundle, text):
@@ -218,6 +250,7 @@ def load_tabular():
         clf = TabNetClassifier(device_name='cpu', verbose=0)
         clf.load_model(str(folder / filename))
         models[name] = clf
+    gc.collect()
     return prep, models, meta
 
 

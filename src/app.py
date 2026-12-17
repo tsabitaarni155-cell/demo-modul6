@@ -1,15 +1,22 @@
 import base64
+import gc
 import hashlib
 import html
 import io
 import json
 import os
+import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from time import perf_counter
 
-import pandas as pd
 import streamlit as st
 from PIL import Image
+
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
 from inference import (
     ROOT,
@@ -24,131 +31,166 @@ from inference import (
     ready,
     tokenize_text,
 )
-
-st.set_page_config(
-    page_title='ML Lab — Model Workspace',
-    layout='wide',
-    initial_sidebar_state='expanded',
+from components.charts import confusion_matrix_html, training_curves_html
+from components.evaluation import render_evaluation_section
+from components.hero import render_hero
+from components.model_directory import render_model_directory
+from components.navigation import render_floating_navigation, render_footer
+from components.prediction_result import (
+    render_empty_state,
+    render_prediction_panel,
+    render_token_chips,
 )
 
-ASSETS = Path(__file__).resolve().parent / 'assets'
+st.set_page_config(
+    page_title='ML Studio — Interactive Model Workspace',
+    layout='wide',
+    initial_sidebar_state='collapsed',
+)
+
+ASSETS = SRC_DIR / 'assets'
 SAMPLES_DIR = ASSETS / 'samples'
 FLASK_URL = os.environ.get('FLASK_APP_URL', 'http://127.0.0.1:5000').rstrip('/')
 
-st.markdown('<style>' + (ASSETS / 'style.css').read_text(encoding='utf-8') + '</style>', unsafe_allow_html=True)
 
-NAV_ITEMS = [
-    ('Overview', 'Overview'),
-    ('Image Classification', 'Image'),
-    ('Text Classification', 'Text'),
-    ('Tabular Classification', 'Tabular'),
-    ('Extra Experiment', 'Extra'),
-]
+def _combined_css() -> str:
+    parts = [
+        (ASSETS / 'style.css').read_text(encoding='utf-8'),
+        (ASSETS / 'animations.css').read_text(encoding='utf-8'),
+        (ASSETS / 'responsive.css').read_text(encoding='utf-8'),
+    ]
+    return '\n'.join(parts)
+
+
+st.markdown(f'<style>{_combined_css()}</style>', unsafe_allow_html=True)
 
 EXTRA_METRICS = json.loads((ROOT / 'extra' / 'metrics.json').read_text(encoding='utf-8'))
 EXTRA_SAMPLES = json.loads((ROOT / 'extra' / 'samples.json').read_text(encoding='utf-8'))
 
-# Ground-truth evaluation metrics from original Module 5 notebooks and local Digits run
+# Historical Module 5 evaluation records (never altered or mixed with live inference)
 MODEL_EVAL = {
     'ResNet101': {
         'task': 'Image Classification',
-        'dataset': 'citra.zip (3 kelas)',
+        'dataset': 'citra.zip (3 classes)',
         'accuracy': 1.0000,
         'precision': 1.0000,
         'recall': 1.0000,
         'f1': 1.0000,
         'test_n': 378,
-        'cm': '01_18_02.png',
-        'curve': '01_18_00.png',
-        'kind': 'image',
-        'page': 'Image',
+        'cm_path': ROOT / 'evidence' / '01_18_02.png',
+        'curve_path': ROOT / 'evidence' / '01_18_00.png',
+        'note': 'Transfer learning ResNet101 pada tiga kelas gesture tangan (rock, paper, scissors).',
+        'arch_summary': 'Input 224×224 RGB → ResNet101 frozen backbone → GlobalAveragePooling2D → Dense(128, ReLU) → Dropout(0.3) → Softmax(3).',
     },
     'BERT': {
-        'task': 'Text Sentiment',
-        'dataset': 'teks.csv (3 kelas)',
+        'task': 'Text Classification',
+        'dataset': 'teks.csv (3 classes)',
         'accuracy': 0.865649,
         'precision': 0.803779,
         'recall': 0.816451,
         'f1': 0.808516,
         'test_n': 1965,
-        'cm': '02_14_04.png',
-        'curve': '02_14_00.png',
-        'kind': 'text',
-        'page': 'Text',
+        'cm_path': ROOT / 'evidence' / '02_14_04.png',
+        'curve_path': ROOT / 'evidence' / '02_14_00.png',
+        'note': 'Fine-tuned bert-base-uncased selama 3 epoch untuk sentimen ulasan produk berbahasa Inggris.',
+        'arch_summary': 'WordPiece tokenizer (max 128 tokens) → 12-layer BERT encoder → Sequence classification head (negative, neutral, positive).',
     },
-    'TabNet Transfer Learning': {
+    'TabNet TL': {
         'task': 'Tabular Classification',
-        'dataset': 'tabular.csv (2 kelas)',
+        'dataset': 'tabular.csv (2 classes)',
         'accuracy': 0.821743,
         'precision': 0.763093,
         'recall': 0.818249,
         'f1': 0.780529,
         'weighted_f1': 0.830119,
         'test_n': 6586,
-        'cm': '03_16_04.png',
-        'curve': '03_16_01.png',
-        'kind': 'tabular',
-        'page': 'Tabular',
+        'cm_path': ROOT / 'evidence' / '03_16_04.png',
+        'curve_path': ROOT / 'evidence' / '03_16_01.png',
+        'note': 'TabNet dengan unsupervised pretraining (mask ratio 0.5) dilanjutkan supervised fine-tuning.',
+        'arch_summary': '98 preprocessed features (race & gender excluded) → TabNet encoder (n_d=16, n_a=16, n_steps=3, entmax).',
     },
-    'TabNet From Scratch': {
+    'TabNet Scratch': {
         'task': 'Tabular Classification',
-        'dataset': 'tabular.csv (2 kelas)',
+        'dataset': 'tabular.csv (2 classes)',
         'accuracy': 0.811570,
         'precision': 0.753966,
         'recall': 0.812650,
         'f1': 0.770825,
         'weighted_f1': 0.821210,
         'test_n': 6586,
-        'cm': '03_16_07.png',
-        'curve': '03_16_01.png',
-        'kind': 'tabular',
-        'page': 'Tabular',
+        'cm_path': ROOT / 'evidence' / '03_16_07.png',
+        'curve_path': ROOT / 'evidence' / '03_16_01.png',
+        'note': 'Baseline TabNet dengan arsitektur identik yang dilatih langsung dari awal tanpa pretraining.',
+        'arch_summary': '98 preprocessed features → TabNetClassifier baseline pada split test yang sama (6,586 baris).',
     },
-    'Logistic Regression (Digits)': {
-        'task': 'Digit Recognition (Flask)',
-        'dataset': 'sklearn Digits (10 kelas)',
+    'Digits (Extra)': {
+        'task': 'Extra Experiment',
+        'dataset': 'sklearn Digits (10 classes)',
         'accuracy': EXTRA_METRICS['accuracy'],
         'precision': EXTRA_METRICS['report']['macro avg']['precision'],
         'recall': EXTRA_METRICS['report']['macro avg']['recall'],
         'f1': EXTRA_METRICS['macro_f1'],
         'test_n': EXTRA_METRICS['test_size'],
-        'cm': None,
-        'curve': None,
-        'kind': 'extra',
-        'page': 'Extra',
+        'cm_path': ROOT / 'extra' / 'confusion.png',
+        'curve_path': None,
+        'note': 'Pipeline StandardScaler + Logistic Regression pada citra angka tulisan tangan 8 × 8.',
+        'arch_summary': '64 fitur intensitas piksel (0–16) → StandardScaler → LogisticRegression (max_iter=2000).',
     },
 }
 
-IMAGE_SAMPLES = {
-    'Unggah gambar sendiri': None,
-    'Sampel dataset: Paper': SAMPLES_DIR / 'paper.png',
-    'Sampel dataset: Rock': SAMPLES_DIR / 'rock.png',
-    'Sampel dataset: Scissors': SAMPLES_DIR / 'scissors.png',
-}
+IMAGE_SAMPLES = [
+    ('Rock', SAMPLES_DIR / 'rock.png'),
+    ('Paper', SAMPLES_DIR / 'paper.png'),
+    ('Scissors', SAMPLES_DIR / 'scissors.png'),
+]
 
 TEXT_SAMPLES = {
-    'Tulis sendiri': '',
-    'Contoh positif (keyboard)': 'This keyboard feels great, the keys are responsive, and it works perfectly.',
-    'Contoh negatif (mouse)': 'The mouse stopped working after two days and the scroll wheel is unresponsive.',
-    'Contoh netral (headset)': 'It arrived on time and looks as described, though the cable is slightly long.',
+    'Positive': 'This keyboard feels great, the keys are responsive, and it works perfectly out of the box.',
+    'Neutral': 'It arrived on time and looks as described, though the cord is slightly longer than expected.',
+    'Negative': 'The mouse stopped working after two days and the scroll wheel became completely unresponsive.',
 }
 
-# Real rows printed in evidence/03_original_outputs.txt (CELL 4)
+TABULAR_LABELS = {
+    'age': 'Age',
+    'education': 'Education',
+    'educational-num': 'Education years',
+    'marital-status': 'Marital status',
+    'relationship': 'Household role',
+    'native-country': 'Country',
+    'workclass': 'Work sector',
+    'occupation': 'Occupation',
+    'hours-per-week': 'Weekly working hours',
+    'capital-gain': 'Capital gain',
+    'capital-loss': 'Capital loss',
+    'fnlwgt': 'Census sample weight',
+}
+
+TABULAR_GROUPS = [
+    ('01', 'Personal & Education', ['age', 'education', 'educational-num', 'marital-status', 'relationship', 'native-country']),
+    ('02', 'Employment', ['workclass', 'occupation', 'hours-per-week']),
+    ('03', 'Financial Information', ['capital-gain', 'capital-loss', 'fnlwgt']),
+]
+
 TABULAR_PRESETS = {
-    'Default dataset': {},
-    'Sampel asli #1 (Usia 67, Doctorate, 60 jam)': {
+    'Default profile (Median / Mode)': {
+        'age': 37, 'workclass': 'Private', 'fnlwgt': 178100, 'education': 'Some-college',
+        'educational-num': 10, 'marital-status': 'Married-civ-spouse', 'occupation': 'Prof-specialty',
+        'relationship': 'Husband', 'capital-gain': 0, 'capital-loss': 0,
+        'hours-per-week': 40, 'native-country': 'United-States',
+    },
+    'Sample A — Doctorate, Executive, 60 hrs/wk': {
         'age': 67, 'workclass': 'Private', 'fnlwgt': 366425, 'education': 'Doctorate',
         'educational-num': 16, 'marital-status': 'Divorced', 'occupation': 'Exec-managerial',
         'relationship': 'Not-in-family', 'capital-gain': 99999, 'capital-loss': 0,
         'hours-per-week': 60, 'native-country': 'United-States',
     },
-    'Sampel asli #2 (Usia 31, Bachelors, 40 jam)': {
+    'Sample B — Bachelors, Executive, 40 hrs/wk': {
         'age': 31, 'workclass': 'Private', 'fnlwgt': 174201, 'education': 'Bachelors',
         'educational-num': 13, 'marital-status': 'Married-civ-spouse', 'occupation': 'Exec-managerial',
         'relationship': 'Husband', 'capital-gain': 0, 'capital-loss': 0,
         'hours-per-week': 40, 'native-country': 'United-States',
     },
-    'Sampel asli #3 (Usia 25, Some-college, 40 jam)': {
+    'Sample C — Some-college, Service, 40 hrs/wk': {
         'age': 25, 'workclass': 'State-gov', 'fnlwgt': 149248, 'education': 'Some-college',
         'educational-num': 10, 'marital-status': 'Never-married', 'occupation': 'Other-service',
         'relationship': 'Not-in-family', 'capital-gain': 0, 'capital-loss': 0,
@@ -156,24 +198,36 @@ TABULAR_PRESETS = {
     },
 }
 
-TABULAR_GROUPS = [
-    ('Demografi & Pendidikan', ['age', 'education', 'educational-num', 'marital-status', 'relationship', 'native-country']),
-    ('Pekerjaan', ['workclass', 'occupation', 'hours-per-week']),
-    ('Finansial & Bobot Sensus', ['capital-gain', 'capital-loss', 'fnlwgt']),
-]
+
+def _release_heavy_bundle(bundle) -> None:
+    try:
+        if isinstance(bundle, tuple) and len(bundle) == 2:
+            from tensorflow import keras
+            keras.backend.clear_session()
+    except Exception:
+        pass
+    gc.collect()
 
 
-@st.cache_resource
+@st.cache_resource(max_entries=1, on_release=_release_heavy_bundle, show_spinner=False)
+def _heavy_model_bundle(kind: str):
+    gc.collect()
+    if kind == 'image':
+        return load_image()
+    if kind == 'text':
+        return load_text()
+    raise ValueError(f'Unknown heavy bundle kind: {kind}')
+
+
 def image_bundle():
-    return load_image()
+    return _heavy_model_bundle('image')
 
 
-@st.cache_resource
 def text_bundle():
-    return load_text()
+    return _heavy_model_bundle('text')
 
 
-@st.cache_resource
+@st.cache_resource(max_entries=1, show_spinner=False)
 def tab_bundle():
     return load_tabular()
 
@@ -183,149 +237,36 @@ def data_uri(path_str: str, mime: str = 'image/png') -> str:
     return f'data:{mime};base64,' + base64.b64encode(Path(path_str).read_bytes()).decode()
 
 
-def markup(html_str: str) -> None:
-    st.markdown(html_str, unsafe_allow_html=True)
+def status_pill_html(is_ready: bool, ready_label: str = 'Ready', pending_label: str = 'Model belum tersedia') -> str:
+    cls = 'ready' if is_ready else 'pending'
+    label = ready_label if is_ready else pending_label
+    return f'<span class="studio-status {cls}"><span class="s-dot"></span>{html.escape(label)}</span>'
 
 
-def esc(val) -> str:
-    return html.escape(str(val), quote=True)
-
-
-def navigate(page_key: str) -> None:
-    st.session_state['nav_page'] = page_key
-
-
-def dot(ok: bool) -> str:
-    return '<span class="dot ok"></span>' if ok else '<span class="dot warn"></span>'
-
-
-def digit_grid_html(pixels: list[float]) -> str:
-    cells = ''.join(
-        f'<i style="background:rgb({v},{v},{v})"></i>'
-        for v in (round(p * 255 / 16) for p in pixels)
-    )
-    return f'<div class="digit-grid" aria-hidden="true">{cells}</div>'
-
-
-def page_header(title: str, subtitle: str, right_tag: str = '') -> None:
-    markup(
-        f'<div class="dash-header">'
-        f'<div><h1>{esc(title)}</h1><p>{esc(subtitle)}</p></div>'
-        f'<div class="dash-header-right">{esc(right_tag)}</div>'
+def render_page_header(index_tag: str, title: str, subtitle: str, is_ready: bool, ready_text: str = 'Ready') -> None:
+    st.markdown(
+        f'<header class="ws-page-header">'
+        f'<div>'
+        f'<span class="section-index-tag">{html.escape(index_tag)}</span>'
+        f'<h1>{html.escape(title)}</h1>'
+        f'<p>{html.escape(subtitle)}</p>'
         f'</div>'
+        f'<div>{status_pill_html(is_ready, ready_label=ready_text)}</div>'
+        f'</header>',
+        unsafe_allow_html=True,
     )
 
 
-def checkpoint_bar(kind: str) -> bool:
-    info = inspect_artifact(kind)
-    ok = info['ready']
-    label = 'Checkpoint & preprocessing tervalidasi' if ok else 'Checkpoint belum siap'
-    if ok:
-        detail = 'Seluruh file artefak dan schema preprocessing lulus pemeriksaan otomatis.'
-    elif info['missing_files']:
-        detail = f"File belum ditemukan di artifacts/{kind}/: {', '.join(info['missing_files'])}."
-    else:
-        detail = info['errors'][0]
-
-    pill = f'<span class="pill {"ok" if ok else ""}">{dot(ok)}{"READY" if ok else "BELUM SIAP"}</span>'
-    markup(
-        f'<div class="ckpt-bar {"ok" if ok else ""}">'
-        f'<div><strong>{label}</strong><span>{esc(detail)}</span></div>'
-        f'{pill}'
-        f'</div>'
-    )
-    for w in info['warnings']:
-        st.warning(w)
-    for e in info['errors']:
-        st.error(e)
-
-    with st.expander('Pemeriksaan otomatis artefak & instruksi ekspor'):
-        rows = ''.join(
-            f'<tr><td><code>{esc(fname)}</code></td>'
-            f'<td>{"Tersedia" if exists else "Belum ada"}</td>'
-            f'<td class="num">{f"{size / 1024:.1f} KB" if exists else "—"}</td></tr>'
-            for fname, exists, size in info['files']
-        )
-        markup(
-            '<div class="bento-table-wrap" style="margin-bottom:10px"><table class="bento-table">'
-            '<thead><tr><th>File Wajib</th><th>Status</th><th class="num">Ukuran</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table></div>'
-        )
-        if ok:
-            st.json(info['metadata'])
-        else:
-            st.markdown(
-                f"Jalankan notebook ekspor `{info['export_notebook']}` di Google Colab (GPU disarankan), "
-                f"ekstrak ZIP hasilnya ke root proyek sehingga file masuk ke `artifacts/{kind}/`, lalu restart Streamlit."
-            )
-    return ok
-
-
-def empty_output(title: str, message: str) -> None:
-    icon = (
-        '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#61748A" '
-        'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
-        '<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>'
-    )
-    markup(f'<div class="empty-state">{icon}<strong>{esc(title)}</strong><p>{esc(message)}</p></div>')
-
-
-def render_bars(items: list[tuple[str, float]], top_highlight: bool = True) -> None:
-    rows = []
-    for idx, (lbl, val) in enumerate(items):
-        pct = max(0.0, min(100.0, val * 100.0))
-        fill_cls = 'bar-fill' if (not top_highlight or idx == 0) else 'bar-fill muted'
-        rows.append(
-            f'<div class="bar-row">'
-            f'<span class="bar-label">{esc(lbl)}</span>'
-            f'<div class="bar-track"><div class="{fill_cls}" style="width:{pct:.2f}%"></div></div>'
-            f'<span class="bar-val">{val:.2%}</span>'
-            f'</div>'
-        )
-    markup('<div class="chart-wrap">' + ''.join(rows) + '</div>')
-
-
-def render_prediction(values: dict[str, float], elapsed: float | None, dl_key: str, sentiment: bool = False) -> None:
-    ranked = sorted(values.items(), key=lambda pair: pair[1], reverse=True)
-    top_lbl, top_prob = ranked[0]
-    cls = 'pred-box'
-    if sentiment:
-        low = top_lbl.lower()
-        if low == 'positive':
-            cls += ' pos'
-        elif low == 'negative':
-            cls += ' neg'
-        elif low == 'neutral':
-            cls += ' neu'
-
-    time_txt = f'<span>Waktu inferensi: {elapsed * 1000:.1f} ms</span>' if elapsed is not None else ''
-    markup(
-        f'<div class="{cls}">'
-        f'<small>Predicted Class</small>'
-        f'<strong>{esc(top_lbl)}</strong>'
-        f'<div class="pred-meta"><span>Confidence: {top_prob:.2%}</span>{time_txt}</div>'
-        f'</div>'
-    )
-    render_bars(ranked, top_highlight=True)
-    st.download_button(
-        'Unduh probabilitas (.csv)',
-        pd.DataFrame(ranked, columns=['class', 'probability']).to_csv(index=False),
-        file_name=f'{dl_key}.csv',
-        mime='text/csv',
-        key=dl_key,
-    )
-
-
-def run_prediction(state_key: str, fingerprint: str, trigger: bool, fn):
+def run_inference(state_key: str, fingerprint: str, trigger: bool, fn):
     state = st.session_state.get(state_key)
     if trigger:
         st.session_state.pop(state_key, None)
         try:
-            with st.spinner('Memuat model dan menjalankan inferensi...'):
+            with st.spinner('Running model inference...'):
                 t0 = perf_counter()
-                out = fn()
+                output = fn()
                 elapsed = perf_counter() - t0
-            state = (fingerprint, out, elapsed)
+            state = (fingerprint, output, elapsed)
             st.session_state[state_key] = state
         except Exception as err:
             st.error(f'Inferensi gagal: {err}')
@@ -333,266 +274,154 @@ def run_prediction(state_key: str, fingerprint: str, trigger: bool, fn):
     return state if state and state[0] == fingerprint else None
 
 
-def svg_grouped_bar_chart(series_a: tuple[str, list[float]], series_b: tuple[str, list[float]], labels: list[str]) -> str:
-    """Clean inline SVG grouped bar chart matching soft blue-gray Bento system."""
-    w, h = 560, 210
-    pad_l, pad_r, pad_t, pad_b = 40, 16, 28, 36
-    plot_w = w - pad_l - pad_r
-    plot_h = h - pad_t - pad_b
-    group_w = plot_w / len(labels)
-    bar_w = min(28, group_w * 0.30)
+def render_model_details_expander(kind: str, eval_key: str) -> None:
+    info = inspect_artifact(kind)
+    rec = MODEL_EVAL[eval_key]
+    with st.expander('Model evaluation & technical details'):
+        st.markdown(
+            f'<div class="eval-kpi-grid">'
+            f'<div class="eval-kpi"><small>Accuracy</small><strong>{rec["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>Precision</small><strong>{rec["precision"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Recall</small><strong>{rec["recall"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        c1, c2 = st.columns([1.05, 1.15], gap='large')
+        with c1:
+            st.markdown(confusion_matrix_html(eval_key), unsafe_allow_html=True)
+        with c2:
+            curves = training_curves_html(eval_key)
+            if curves:
+                st.markdown(curves, unsafe_allow_html=True)
+            st.caption(f"Architecture: {rec['arch_summary']}")
+        if not info['ready']:
+            missing = ', '.join(info['missing_files']) if info['missing_files'] else '; '.join(info['errors'])
+            st.caption(f"Checkpoint status: belum diekspor ({missing}). Gunakan `{info['export_notebook']}` di Google Colab untuk mengekspor artefak.")
 
-    lines = []
-    for tick in (0.0, 0.25, 0.5, 0.75, 1.0):
-        y = pad_t + plot_h * (1.0 - tick)
-        lines.append(f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" stroke="#D1DCE8" stroke-width="1"/>')
-        lines.append(f'<text x="{pad_l - 6}" y="{y + 3:.1f}" text-anchor="end" font-size="10" fill="#61748A" font-family="JetBrains Mono,monospace">{int(tick * 100)}%</text>')
 
-    bars = []
-    for i, lbl in enumerate(labels):
-        cx = pad_l + group_w * (i + 0.5)
-        va, vb = series_a[1][i], series_b[1][i]
-        ha, hb = plot_h * va, plot_h * vb
-        ya, yb = pad_t + plot_h - ha, pad_t + plot_h - hb
-        xa, xb = cx - bar_w - 2, cx + 2
-        bars.append(f'<rect x="{xa:.1f}" y="{ya:.1f}" width="{bar_w:.1f}" height="{ha:.1f}" rx="4" fill="#234A80"/>')
-        bars.append(f'<text x="{xa + bar_w / 2:.1f}" y="{ya - 4:.1f}" text-anchor="middle" font-size="9.5" fill="#15263D" font-family="JetBrains Mono,monospace">{va * 100:.1f}</text>')
-        bars.append(f'<rect x="{xb:.1f}" y="{yb:.1f}" width="{bar_w:.1f}" height="{hb:.1f}" rx="4" fill="#8EAED5"/>')
-        bars.append(f'<text x="{xb + bar_w / 2:.1f}" y="{yb - 4:.1f}" text-anchor="middle" font-size="9.5" fill="#61748A" font-family="JetBrains Mono,monospace">{vb * 100:.1f}</text>')
-        bars.append(f'<text x="{cx:.1f}" y="{h - 12}" text-anchor="middle" font-size="10.5" fill="#15263D" font-family="Inter,sans-serif">{esc(lbl)}</text>')
+def check_flask_online(url: str) -> bool:
+    try:
+        req = urllib.request.Request(f'{url}/', method='GET')
+        with urllib.request.urlopen(req, timeout=0.45) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
 
-    legend = (
-        f'<rect x="{pad_l}" y="6" width="10" height="10" rx="2" fill="#234A80"/>'
-        f'<text x="{pad_l + 15}" y="15" font-size="10.5" fill="#15263D" font-family="Inter,sans-serif">{esc(series_a[0])}</text>'
-        f'<rect x="{pad_l + 165}" y="6" width="10" height="10" rx="2" fill="#8EAED5"/>'
-        f'<text x="{pad_l + 180}" y="15" font-size="10.5" fill="#15263D" font-family="Inter,sans-serif">{esc(series_b[0])}</text>'
+
+def call_flask_predict(url: str, pixels: list[float]) -> dict:
+    body = json.dumps({'pixels': pixels}).encode('utf-8')
+    req = urllib.request.Request(
+        f'{url}/predict',
+        data=body,
+        headers={'Content-Type': 'application/json'},
+        method='POST',
     )
-    return (
-        f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="Perbandingan evaluasi TabNet">'
-        f'{legend}{"".join(lines)}{"".join(bars)}</svg>'
-    )
+    try:
+        with urllib.request.urlopen(req, timeout=2.0) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as err:
+        payload = json.loads(err.read().decode('utf-8'))
+        raise ValueError(payload.get('error', 'Input ditolak server Flask.')) from err
 
 
 # ---------------------------------------------------------------------------
-# Sidebar Navigation (Compact, Collapsible, No Fake Profiles/Menus)
+# App State & Floating Navigation
 # ---------------------------------------------------------------------------
 if 'nav_page' not in st.session_state:
     st.session_state['nav_page'] = 'Overview'
 
 active_page = st.session_state['nav_page']
 ready_map = {k: ready(k) for k in ('image', 'text', 'tabular')}
-ready_count = sum(ready_map.values())
-extra_ready = (ROOT / 'extra' / 'digits_model.joblib').is_file()
+extra_joblib_ready = (ROOT / 'extra' / 'digits_model.joblib').is_file()
 
-with st.sidebar:
-    markup(
-        '<div class="sb-brand">'
-        '<div class="sb-mark">ML</div>'
-        '<div><div class="sb-title">ML Lab</div><div class="sb-sub">Model Workspace</div></div>'
-        '</div>'
-    )
-    markup('<div class="sb-group-label">Menu</div>')
-    for idx, (label, key) in enumerate(NAV_ITEMS):
-        st.button(
-            label,
-            key=f'nav_{idx}',
-            type='primary' if active_page == key else 'secondary',
-            on_click=navigate,
-            args=(key,),
-            width='stretch',
-        )
-
-    sb_rows = ''.join(
-        f'<div class="sb-status-row"><span class="sb-status-left">{dot(ok)}{lbl}</span><span class="sb-status-val">{tag}</span></div>'
-        for lbl, ok, tag in [
-            ('ResNet101', ready_map['image'], 'Ready' if ready_map['image'] else 'Pending'),
-            ('BERT', ready_map['text'], 'Ready' if ready_map['text'] else 'Pending'),
-            ('TabNet', ready_map['tabular'], 'Ready' if ready_map['tabular'] else 'Pending'),
-            ('Digits', extra_ready, 'Local' if extra_ready else 'Missing'),
-        ]
-    )
-    markup(
-        f'<div class="sb-footer">'
-        f'<div class="sb-group-label" style="margin:0 0 6px">Status Checkpoint</div>'
-        f'{sb_rows}'
-        f'<div class="sb-meta">Machine Learning — Module 06<br>Informatika UMM</div>'
-        f'</div>'
-    )
-
+render_floating_navigation(active_page)
+st.markdown('<div class="page-enter">', unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# 1. OVERVIEW — Compact Asymmetric Bento Dashboard
+# PAGE 00 — OVERVIEW
 # ---------------------------------------------------------------------------
 if active_page == 'Overview':
-    page_header(
-        'Model Workspace',
-        'Ringkasan deployment model Modul 5 dan eksperimen tambahan Flask.',
-        'MODULE 06 · INFERENCE ONLY',
+    paper_uri = (
+        data_uri(str(SAMPLES_DIR / 'paper.png'), 'image/png')
+        if (SAMPLES_DIR / 'paper.png').is_file()
+        else data_uri(str(ASSETS / 'gestures.webp'), 'image/webp')
     )
-
-    # Row 1: 3 Asymmetric Summary Widgets
-    c1, c2, c3 = st.columns([1.05, 1.4, 1.15], gap='medium')
-    with c1:
-        markup(
-            '<div class="bento-card">'
-            '<div class="bento-label"><span>Module 5 Models</span><span>3 TUGAS</span></div>'
-            '<div class="bento-kpi">04</div>'
-            '<div class="bento-sub">ResNet101, BERT, TabNet TL, dan TabNet From Scratch.</div>'
-            '</div>'
-        )
-    with c2:
-        status_note = (
-            'Semua checkpoint Modul 5 siap untuk inferensi langsung.'
-            if ready_count == 3
-            else 'Checkpoint Modul 5 belum diekspor ke folder artifacts/.'
-        )
-        markup(
-            f'<div class="bento-card navy">'
-            f'<div class="bento-label"><span>Deployment Status</span><span>ARTIFACTS</span></div>'
-            f'<div class="bento-kpi">{ready_count} / 3</div>'
-            f'<div class="bento-sub">{status_note}</div>'
-            f'</div>'
-        )
-    with c3:
-        markup(
-            f'<div class="bento-card">'
-            f'<div class="bento-label"><span>Extra Experiment</span><span>FLASK</span></div>'
-            f'<div class="bento-kpi">{EXTRA_METRICS["accuracy"]:.2%}</div>'
-            f'<div class="bento-sub">Logistic Regression (Digits) · Macro F1 {EXTRA_METRICS["macro_f1"]:.4f} ({EXTRA_METRICS["test_size"]} test).</div>'
-            f'</div>'
-        )
-
-    st.write('')
-
-    # Row 2: 55:45 Asymmetric Model Workspace
-    col_models, col_eval = st.columns([1.22, 1], gap='medium')
-
-    with col_models:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Model Modul 5</h3><span>PILIH UNTUK PENGUJIAN</span></div>')
-            paper_uri = data_uri(str(SAMPLES_DIR / 'paper.png'), 'image/png') if (SAMPLES_DIR / 'paper.png').is_file() else data_uri(str(ASSETS / 'gestures.webp'), 'image/webp')
-
-            mod5_list = [
-                ('ResNet101', 'Image Classification · 3 kelas', f'<img src="{paper_uri}" alt="Paper gesture">', ready_map['image'], 'Image', 'open_m1'),
-                ('BERT', 'Text Sentiment · 3 kelas', '<div class="thumb-tok">[CLS]<br>BERT</div>', ready_map['text'], 'Text', 'open_m2'),
-                ('TabNet Transfer Learning', 'Tabular Income · Pretrained', '<div class="thumb-grid"><i class="hi"></i><i></i><i class="hi"></i><i></i><i class="hi"></i><i></i><i class="hi"></i><i class="hi"></i><i></i></div>', ready_map['tabular'], 'Tabular', 'open_m3'),
-                ('TabNet From Scratch', 'Tabular Income · Baseline', '<div class="thumb-grid"><i></i><i class="hi"></i><i></i><i class="hi"></i><i></i><i class="hi"></i><i></i><i></i><i class="hi"></i></div>', ready_map['tabular'], 'Tabular', 'open_m4'),
-            ]
-
-            for name, subtitle, thumb, is_ok, target, btn_key in mod5_list:
-                r_left, r_btn = st.columns([3.2, 1.15], vertical_alignment='center')
-                with r_left:
-                    pill = f'<span class="pill {"ok" if is_ok else ""}">{dot(is_ok)}{"Ready" if is_ok else "Pending"}</span>'
-                    markup(
-                        f'<div class="model-row">'
-                        f'<div class="model-thumb">{thumb}</div>'
-                        f'<div class="model-info"><strong>{esc(name)}</strong><span>{esc(subtitle)}</span></div>'
-                        f'{pill}'
-                        f'</div>'
-                    )
-                with r_btn:
-                    st.button('Open Model', key=btn_key, on_click=navigate, args=(target,), width='stretch')
-
-    with col_eval:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Evaluasi Model</h3><span>HASIL ASLI NOTEBOOK</span></div>')
-            sel_model = st.selectbox('Pilih model', list(MODEL_EVAL.keys()), key='ov_eval_model', label_visibility='collapsed')
-            rec = MODEL_EVAL[sel_model]
-            metric_view = st.segmented_control(
-                'Metrik',
-                ['Semua Metrik', 'Accuracy', 'Precision', 'Recall', 'F1'],
-                default='Semua Metrik',
-                key='ov_metric_view',
-                label_visibility='collapsed',
-            ) or 'Semua Metrik'
-
-            all_metrics = [
-                ('Accuracy', rec['accuracy']),
-                ('Macro Precision', rec['precision']),
-                ('Macro Recall', rec['recall']),
-                ('Macro F1', rec['f1']),
-            ]
-            if metric_view == 'Semua Metrik':
-                render_bars(all_metrics, top_highlight=False)
-            else:
-                key_map = {'Accuracy': 'accuracy', 'Precision': 'precision', 'Recall': 'recall', 'F1': 'f1'}
-                val = rec[key_map[metric_view]]
-                render_bars([(metric_view, val)], top_highlight=True)
-
-            markup(
-                f'<div class="meta-inline">'
-                f'<span><b>Dataset:</b> {esc(rec["dataset"])}</span>'
-                f'<span><b>Test set:</b> {rec["test_n"]:,}</span>'
-                f'</div>'
-            )
-            st.caption('Metrik diambil dari evaluasi masing-masing dataset; tidak dibandingkan sebagai peringkat antar tugas berbeda.')
-
-    st.write('')
-
-    # Row 3: Supporting Experiment (Selected Model Visual + Direct Flask Access)
-    col_sup_left, col_sup_right = st.columns([1.4, 1], gap='medium')
-
-    with col_sup_left:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Bukti Evaluasi Notebook</h3><span>FILTER PER MODEL</span></div>')
-            f_col1, f_col2 = st.columns([1.2, 1])
-            with f_col1:
-                vis_model = st.selectbox('Model', ['ResNet101', 'BERT', 'TabNet Transfer Learning', 'TabNet From Scratch'], key='ov_vis_model', label_visibility='collapsed')
-            with f_col2:
-                vis_type = st.radio('Tipe visual', ['Confusion Matrix', 'Kurva Training'], horizontal=True, key='ov_vis_type', label_visibility='collapsed')
-
-            chosen = MODEL_EVAL[vis_model]
-            img_file = chosen['cm'] if vis_type == 'Confusion Matrix' else chosen['curve']
-            st.image(str(ROOT / 'evidence' / img_file), caption=f'{vis_model} — {vis_type} (output asli notebook)', width='stretch')
-
-    with col_sup_right:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Extra Experiment — Flask</h3><span>DIGITS 8 &times; 8</span></div>')
-            sample0 = EXTRA_SAMPLES[0]
-            markup(
-                '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">'
-                f'{digit_grid_html(sample0["pixels"])}'
-                f'<div style="font-size:12.5px;color:#61748A;line-height:1.55">'
-                f'<strong style="color:#15263D;display:block;font-size:14px">Logistic Regression</strong>'
-                f'Accuracy: <b style="color:#15263D">{EXTRA_METRICS["accuracy"]:.2%}</b><br>'
-                f'Macro F1: <b style="color:#15263D">{EXTRA_METRICS["macro_f1"]:.4f}</b><br>'
-                f'Status: <b style="color:#287C60">{"Model lokal siap" if extra_ready else "Model tidak ditemukan"}</b>'
-                f'</div></div>'
-            )
-            st.link_button('Buka Server Flask  ↗', FLASK_URL, type='primary', width='stretch')
-            st.button('Detail Extra Experiment', key='ov_open_extra', on_click=navigate, args=('Extra',), width='stretch')
+    render_hero()
+    render_model_directory(ready_map, extra_joblib_ready, paper_uri)
+    render_evaluation_section(MODEL_EVAL, ROOT)
 
 
 # ---------------------------------------------------------------------------
-# 2. IMAGE CLASSIFICATION — ResNet101
+# PAGE 01 — IMAGE CLASSIFICATION (ResNet101)
 # ---------------------------------------------------------------------------
 elif active_page == 'Image':
-    page_header(
-        'Image Classification',
-        'Klasifikasi gesture tangan (paper, rock, scissors) menggunakan ResNet101.',
-        'RESNET101 · 224 × 224 RGB',
-    )
+    info_img = inspect_artifact('image')
+    available = info_img['ready']
 
-    available = checkpoint_bar('image')
+    render_page_header(
+        '01 / IMAGE CLASSIFICATION',
+        'Classify an image.',
+        'Upload a hand gesture or choose a sample.',
+        available,
+    )
 
     if 'img_ver' not in st.session_state:
         st.session_state['img_ver'] = 0
+    if 'selected_img_sample' not in st.session_state:
+        st.session_state['selected_img_sample'] = None
 
-    col_in, col_out = st.columns([1.15, 1], gap='medium')
+    def pick_img_sample(name: str) -> None:
+        st.session_state['selected_img_sample'] = name
+        st.session_state.pop('image_result', None)
 
-    with col_in:
+    def reset_image_workspace() -> None:
+        st.session_state['img_ver'] += 1
+        st.session_state['selected_img_sample'] = None
+        st.session_state.pop('image_result', None)
+
+    col_left, col_right = st.columns([1.2, 1], gap='large')
+
+    with col_left:
         with st.container(border=True):
-            markup('<div class="widget-head"><h3>Input Gambar</h3><span>UPLOAD ATAU SAMPEL</span></div>')
-            sample_choice = st.selectbox('Sampel dataset asli', list(IMAGE_SAMPLES.keys()), key=f'img_sample_{st.session_state["img_ver"]}')
             uploaded = st.file_uploader(
-                'Unggah foto gesture tangan (PNG, JPG, WEBP)',
+                'Upload hand gesture image (PNG, JPG, WEBP)',
                 type=['png', 'jpg', 'jpeg', 'webp'],
-                key=f'img_up_{st.session_state["img_ver"]}',
+                key=f'img_uploader_{st.session_state["img_ver"]}',
             )
+
+            st.markdown(
+                '<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);margin:14px 0 8px">'
+                'OR CHOOSE A DATASET SAMPLE</div>',
+                unsafe_allow_html=True,
+            )
+            with st.container(key='img_sample_strip'):
+                s_cols = st.columns(3, gap='small')
+                active_sample = st.session_state['selected_img_sample'] if uploaded is None else None
+                for col_s, (s_name, s_path) in zip(s_cols, IMAGE_SAMPLES):
+                    with col_s:
+                        if s_path.is_file():
+                            uri = data_uri(str(s_path), 'image/png')
+                            sel_cls = 'selected' if active_sample == s_name else ''
+                            st.markdown(
+                                f'<div class="sample-thumb-card {sel_cls}">'
+                                f'<img src="{uri}" alt="{html.escape(s_name)} sample">'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                            st.button(
+                                s_name,
+                                key=f'use_sample_{s_name}',
+                                type='primary' if active_sample == s_name else 'secondary',
+                                on_click=pick_img_sample,
+                                args=(s_name,),
+                                width='stretch',
+                            )
 
             img = None
             fingerprint = None
-            source_label = ''
+            preview_uri = None
+            meta_line = ''
 
             if uploaded is not None:
                 try:
@@ -600,377 +429,504 @@ elif active_page == 'Image':
                     img = Image.open(io.BytesIO(raw))
                     img.load()
                     fingerprint = hashlib.sha256(raw).hexdigest()
-                    source_label = uploaded.name
-                    fmt = img.format or uploaded.type or 'Unknown'
-                    size_kb = len(raw) / 1024.0
+                    mime = uploaded.type or 'image/png'
+                    preview_uri = f'data:{mime};base64,' + base64.b64encode(raw).decode()
+                    meta_line = f'{img.width} × {img.height} px · {img.mode} · {len(raw) / 1024:.1f} KB'
                 except Exception:
-                    st.error('File gambar rusak atau tidak dapat dibaca.')
+                    st.error('File gambar tidak valid atau rusak.')
                     img = None
-            elif IMAGE_SAMPLES[sample_choice] is not None and IMAGE_SAMPLES[sample_choice].is_file():
-                sample_path = IMAGE_SAMPLES[sample_choice]
-                raw = sample_path.read_bytes()
-                img = Image.open(io.BytesIO(raw))
-                img.load()
-                fingerprint = hashlib.sha256(raw).hexdigest()
-                source_label = sample_choice
-                fmt = img.format or 'PNG'
-                size_kb = len(raw) / 1024.0
+            elif active_sample:
+                sample_map = dict(IMAGE_SAMPLES)
+                s_path = sample_map.get(active_sample)
+                if s_path and s_path.is_file():
+                    raw = s_path.read_bytes()
+                    img = Image.open(io.BytesIO(raw))
+                    img.load()
+                    fingerprint = hashlib.sha256(raw).hexdigest()
+                    preview_uri = data_uri(str(s_path), 'image/png')
+                    meta_line = f'Sample: {active_sample} · {img.width} × {img.height} px · RGB'
 
-            if img is not None:
-                st.image(img, caption=source_label, width=320)
-                markup(
-                    f'<div class="meta-inline">'
-                    f'<span><b>Resolusi:</b> {img.width} &times; {img.height} px</span>'
-                    f'<span><b>Format:</b> {esc(fmt)}</span>'
-                    f'<span><b>Mode:</b> {esc(img.mode)}</span>'
-                    f'<span><b>Ukuran:</b> {size_kb:.1f} KB</span>'
+            if img is not None and preview_uri is not None:
+                scan_cls = 'scanning' if available else ''
+                st.markdown(
+                    f'<div class="image-preview-stage {scan_cls}">'
+                    f'<img src="{preview_uri}" alt="Selected hand gesture preview">'
                     f'</div>'
+                    f'<div class="meta-caption-row"><span>{html.escape(meta_line)}</span></div>',
+                    unsafe_allow_html=True,
                 )
-            else:
-                st.caption('Unggah gambar atau pilih sampel dataset asli di atas untuk memulai.')
 
-            b1, b2 = st.columns([1.6, 1])
-            with b1:
-                do_predict = st.button('Predict', type='primary', disabled=(not available or img is None), width='stretch')
-            with b2:
-                if st.button('Reset', type='secondary', width='stretch'):
-                    st.session_state['img_ver'] += 1
-                    st.session_state.pop('image_result', None)
-                    st.rerun()
+            b_pred, b_rst = st.columns([1.6, 1], gap='small')
+            with b_pred:
+                do_predict = st.button(
+                    'Predict',
+                    key='img_predict_btn',
+                    type='primary',
+                    disabled=(not available or img is None),
+                    width='stretch',
+                )
+            with b_rst:
+                st.button(
+                    'Reset',
+                    key='img_reset_btn',
+                    type='secondary',
+                    on_click=reset_image_workspace,
+                    width='stretch',
+                )
 
-    with col_out:
+    with col_right:
         with st.container(border=True):
-            markup('<div class="widget-head"><h3>Hasil Prediksi</h3><span>RESNET101 OUTPUT</span></div>')
             res = (
-                run_prediction('image_result', fingerprint, do_predict, lambda: predict_image(image_bundle(), img))
+                run_inference('image_result', fingerprint, do_predict, lambda: predict_image(image_bundle(), img))
                 if (available and img is not None)
                 else None
             )
             if res is not None:
-                render_prediction(res[1], res[2], dl_key='resnet101_pred')
+                render_prediction_panel(res[1], res[2], dl_key='resnet101_prediction')
             else:
-                empty_output(
-                    'Belum ada prediksi',
-                    'Pilih sampel atau unggah gambar lalu klik Predict. Hasil hanya ditampilkan setelah inferensi berjalan.',
+                sub_msg = (
+                    'Select a sample or upload a gesture image, then run prediction.'
+                    if available
+                    else 'Preview gambar dan sampel tetap dapat digunakan. Ekspor checkpoint ResNet101 untuk mengaktifkan tombol Predict.'
                 )
+                render_empty_state('image_scan', 'Awaiting image prediction', sub_msg)
 
-    with st.expander('Evaluasi & Arsitektur Model (Notebook Modul 5)', expanded=False):
-        t_eval, t_arch = st.tabs(['Confusion Matrix & Kurva', 'Arsitektur & Metrik'])
-        with t_eval:
-            e1, e2 = st.columns([1.35, 1])
-            with e1:
-                st.image(str(ROOT / 'evidence' / '01_18_00.png'), caption='Kurva training & validation (10 epoch)', width='stretch')
-            with e2:
-                st.image(str(ROOT / 'evidence' / '01_18_02.png'), caption='Confusion matrix test set (378 gambar)', width='stretch')
-        with t_arch:
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric('Test Accuracy', '100.00%')
-            m2.metric('Macro Precision', '1.0000')
-            m3.metric('Macro Recall', '1.0000')
-            m4.metric('Macro F1', '1.0000')
-            markup(
-                '<div class="chart-wrap" style="margin-top:10px">'
-                '<svg viewBox="0 0 880 86" width="100%" role="img" aria-label="Arsitektur ResNet101">'
-                '<style>.b{fill:#F2F5F9;stroke:#B2C3D6;stroke-width:1.2}.bp{fill:#15263D}.t{font:600 11.5px Inter,sans-serif;fill:#15263D}.tw{font:600 11.5px Inter,sans-serif;fill:#F2F5F9}.s{font:400 10px JetBrains Mono,monospace;fill:#61748A}.sw{font:400 10px JetBrains Mono,monospace;fill:#8EAED5}.l{stroke:#61748A;stroke-width:1.3}</style>'
-                '<rect class="b" x="4" y="14" width="128" height="58" rx="7"/><text class="t" x="16" y="38">Input RGB</text><text class="s" x="16" y="56">224x224x3</text>'
-                '<line class="l" x1="132" y1="43" x2="156" y2="43"/>'
-                '<rect class="b" x="156" y="14" width="136" height="58" rx="7"/><text class="t" x="168" y="38">Preprocess</text><text class="s" x="168" y="56">resnet_preprocess</text>'
-                '<line class="l" x1="292" y1="43" x2="316" y2="43"/>'
-                '<rect class="bp" x="316" y="10" width="188" height="66" rx="7"/><text class="tw" x="330" y="36">ResNet101 Backbone</text><text class="sw" x="330" y="54">Frozen · 42.66M params</text>'
-                '<line class="l" x1="504" y1="43" x2="528" y2="43"/>'
-                '<rect class="b" x="528" y="14" width="104" height="58" rx="7"/><text class="t" x="540" y="38">GAP 2D</text><text class="s" x="540" y="56">2048-dim</text>'
-                '<line class="l" x1="632" y1="43" x2="656" y2="43"/>'
-                '<rect class="b" x="656" y="14" width="106" height="58" rx="7"/><text class="t" x="668" y="38">Dense + Drop</text><text class="s" x="668" y="56">128 · 0.3</text>'
-                '<line class="l" x1="762" y1="43" x2="786" y2="43"/>'
-                '<rect class="bp" x="786" y="14" width="90" height="58" rx="7"/><text class="tw" x="798" y="38">Softmax</text><text class="sw" x="798" y="56">3 classes</text>'
-                '</svg></div>'
-            )
+    st.write('')
+    render_model_details_expander('image', 'ResNet101')
 
 
 # ---------------------------------------------------------------------------
-# 3. TEXT CLASSIFICATION — BERT
+# PAGE 02 — TEXT CLASSIFICATION (BERT)
 # ---------------------------------------------------------------------------
 elif active_page == 'Text':
-    page_header(
-        'Text Classification',
-        'Analisis sentimen ulasan produk bahasa Inggris (negative, neutral, positive) dengan BERT.',
-        'BERT BASE UNCASED · MAX 128 TOKENS',
-    )
+    info_txt = inspect_artifact('text')
+    available = info_txt['ready']
 
-    available = checkpoint_bar('text')
+    render_page_header(
+        '02 / TEXT CLASSIFICATION',
+        'Analyze sentiment.',
+        'Enter an English product review.',
+        available,
+    )
 
     if 'txt_body' not in st.session_state:
         st.session_state['txt_body'] = ''
 
-    def on_text_sample():
-        picked = st.session_state.get('txt_sample_sel', 'Tulis sendiri')
-        st.session_state['txt_body'] = TEXT_SAMPLES[picked]
+    def load_text_sample(kind_label: str) -> None:
+        st.session_state['txt_body'] = TEXT_SAMPLES[kind_label]
         st.session_state.pop('text_result', None)
 
-    def clear_text():
+    def clear_text_workspace() -> None:
         st.session_state['txt_body'] = ''
-        st.session_state['txt_sample_sel'] = 'Tulis sendiri'
         st.session_state.pop('text_result', None)
 
-    col_in, col_out = st.columns([1.05, 1], gap='medium')
+    col_left, col_right = st.columns([1, 1], gap='large')
 
-    with col_in:
+    with col_left:
         with st.container(border=True):
-            markup('<div class="widget-head"><h3>Input Teks</h3><span>ULASAN BAHASA INGGRIS</span></div>')
-            st.selectbox('Pilih contoh teks', list(TEXT_SAMPLES.keys()), key='txt_sample_sel', on_change=on_text_sample)
+            st.markdown(
+                '<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);margin-bottom:8px">'
+                'SAMPLE REVIEWS</div>',
+                unsafe_allow_html=True,
+            )
+            sc1, sc2, sc3 = st.columns(3, gap='small')
+            for col_b, label_k in zip((sc1, sc2, sc3), ('Positive', 'Neutral', 'Negative')):
+                with col_b:
+                    is_cur = st.session_state.get('txt_body') == TEXT_SAMPLES[label_k]
+                    st.button(
+                        label_k,
+                        key=f'sample_txt_{label_k}',
+                        type='primary' if is_cur else 'secondary',
+                        on_click=load_text_sample,
+                        args=(label_k,),
+                        width='stretch',
+                    )
+
+            st.write('')
             user_text = st.text_area(
-                'Teks ulasan',
+                'English product review',
                 key='txt_body',
-                height=195,
+                height=200,
                 max_chars=5000,
-                placeholder='Tulis atau tempel ulasan produk berbahasa Inggris...',
-                label_visibility='collapsed',
+                placeholder='Type or paste an English product review...',
             )
-            char_n = len(user_text)
-            word_n = len(user_text.split()) if user_text.strip() else 0
-            markup(
-                f'<div class="meta-inline">'
-                f'<span><b>Karakter:</b> {char_n} / 5,000</span>'
-                f'<span><b>Kata:</b> {word_n}</span>'
-                f'<span><b>Batas token:</b> 128</span>'
-                f'</div>'
+            chars = len(user_text)
+            words = len(user_text.split()) if user_text.strip() else 0
+            st.markdown(
+                f'<div class="meta-caption-row">'
+                f'<span>{chars} / 5,000 characters</span>'
+                f'<span>{words} words</span>'
+                f'<span>Max 128 WordPiece tokens</span>'
+                f'</div>',
+                unsafe_allow_html=True,
             )
-            b1, b2 = st.columns([1.6, 1])
-            with b1:
+
+            b_run, b_clr = st.columns([1.6, 1], gap='small')
+            with b_run:
                 do_analyze = st.button(
                     'Analyze Sentiment',
+                    key='txt_predict_btn',
                     type='primary',
                     disabled=(not available or not user_text.strip()),
                     width='stretch',
                 )
-            with b2:
-                st.button('Clear', type='secondary', on_click=clear_text, width='stretch')
+            with b_clr:
+                st.button(
+                    'Clear',
+                    key='txt_clear_btn',
+                    type='secondary',
+                    on_click=clear_text_workspace,
+                    width='stretch',
+                )
 
-    with col_out:
+    with col_right:
         with st.container(border=True):
-            markup('<div class="widget-head"><h3>Hasil Sentimen</h3><span>BERT OUTPUT</span></div>')
+            def _run_bert_analysis():
+                bundle = text_bundle()
+                probs = predict_text(bundle, user_text)
+                tokens, max_len = tokenize_text(bundle, user_text)
+                return probs, tokens, max_len
+
             res = (
-                run_prediction('text_result', user_text, do_analyze, lambda: predict_text(text_bundle(), user_text))
+                run_inference('text_result', user_text, do_analyze, _run_bert_analysis)
                 if (available and user_text.strip())
                 else None
             )
             if res is not None:
-                render_prediction(res[1], res[2], dl_key='bert_pred', sentiment=True)
-                try:
-                    tokens, max_len = tokenize_text(text_bundle(), user_text)
-                    chips = ''.join(
-                        f'<span class="tok-chip{" spec" if t in ("[CLS]", "[SEP]", "[UNK]") else ""}">{esc(t)}</span>'
-                        for t in tokens
-                    )
-                    markup(
-                        f'<div class="tok-box">'
-                        f'<div class="tok-head"><span>Tokenisasi BERT Asli</span><span>{len(tokens)} / {max_len} token</span></div>'
-                        f'<div class="tok-list">{chips}</div>'
-                        f'</div>'
-                    )
-                except Exception:
-                    pass
+                payload, elapsed = res[1], res[2]
+                if isinstance(payload, tuple) and len(payload) == 3:
+                    probs, tokens, max_len = payload
+                else:
+                    probs, tokens, max_len = payload, [], 128
+                render_prediction_panel(probs, elapsed, dl_key='bert_sentiment', sentiment_mode=True)
+                if tokens:
+                    render_token_chips(tokens, max_len)
             else:
-                empty_output(
-                    'Belum ada hasil analisis',
-                    'Masukkan teks ulasan lalu klik Analyze Sentiment. Preview token asli tampil saat tokenizer BERT tersedia.',
+                sub_msg = (
+                    'Choose a sample review or write your own, then click Analyze Sentiment.'
+                    if available
+                    else 'Editor teks dan contoh ulasan siap dicoba. Ekspor checkpoint fine-tuned BERT untuk menjalankan analisis dan tokenisasi asli.'
                 )
+                render_empty_state('text_tokens', 'Awaiting review text', sub_msg)
 
-    with st.expander('Evaluasi Model BERT (Notebook Modul 5)', expanded=False):
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric('Test Accuracy', '86.56%')
-        m2.metric('Macro Precision', '0.8038')
-        m3.metric('Macro Recall', '0.8165')
-        m4.metric('Macro F1', '0.8085')
-        markup(
-            '<div class="bento-table-wrap" style="margin:10px 0 14px"><table class="bento-table">'
-            '<thead><tr><th>Kelas</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1-Score</th><th class="num">Support</th></tr></thead>'
-            '<tbody>'
-            '<tr><td>negative</td><td class="num">0.6578</td><td class="num">0.7410</td><td class="num">0.6969</td><td class="num">166</td></tr>'
-            '<tr><td>neutral</td><td class="num">0.8426</td><td class="num">0.7626</td><td class="num">0.8006</td><td class="num">674</td></tr>'
-            '<tr><td>positive</td><td class="num">0.9110</td><td class="num">0.9458</td><td class="num">0.9280</td><td class="num">1,125</td></tr>'
-            '</tbody></table></div>'
-        )
-        c1, c2 = st.columns([1.45, 1])
-        with c1:
-            st.image(str(ROOT / 'evidence' / '02_14_00.png'), caption='Kurva training & validation (3 epoch)', width='stretch')
-        with c2:
-            st.image(str(ROOT / 'evidence' / '02_14_04.png'), caption='Confusion matrix test set (1,965 ulasan)', width='stretch')
+    st.write('')
+    render_model_details_expander('text', 'BERT')
 
 
 # ---------------------------------------------------------------------------
-# 4. TABULAR CLASSIFICATION — TabNet TL vs From Scratch
+# PAGE 03 — TABULAR CLASSIFICATION (TabNet TL vs From Scratch)
 # ---------------------------------------------------------------------------
 elif active_page == 'Tabular':
-    page_header(
-        'Tabular Classification',
-        'Perbandingan TabNet Transfer Learning dan From Scratch pada fitur input yang sama.',
-        'TABNET · 98 PREPROCESSED FEATURES',
-    )
+    info_tab = inspect_artifact('tabular')
+    available = info_tab['ready']
 
-    available = checkpoint_bar('tabular')
+    render_page_header(
+        '03 / TABULAR CLASSIFICATION',
+        'Compare two models.',
+        'Test the same input with two TabNet approaches.',
+        available,
+    )
 
     if 'tab_ver' not in st.session_state:
         st.session_state['tab_ver'] = 0
 
+    def reset_tabular_workspace() -> None:
+        st.session_state['tab_ver'] += 1
+        st.session_state.pop('tabular_result', None)
+
     if available:
         meta = metadata('tabular')
-        preset_name = st.selectbox('Muat contoh data asli (tabular.csv)', list(TABULAR_PRESETS.keys()), key=f'tab_preset_{st.session_state["tab_ver"]}')
-        preset = TABULAR_PRESETS[preset_name]
+        ctrl_l, ctrl_r = st.columns([3.5, 1], vertical_alignment='bottom')
+        with ctrl_l:
+            preset_key = st.selectbox(
+                'Sample profile',
+                list(TABULAR_PRESETS.keys()),
+                key=f'tab_preset_{st.session_state["tab_ver"]}',
+            )
+        with ctrl_r:
+            st.button('Reset', key='tab_top_reset', type='secondary', on_click=reset_tabular_workspace, width='stretch')
 
+        preset = TABULAR_PRESETS[preset_key]
         all_cols = list(meta['columns'])
         assigned = set()
-        groups = []
-        for g_name, g_cols in TABULAR_GROUPS:
+        grouped = []
+        for g_num, g_title, g_cols in TABULAR_GROUPS:
             present = [c for c in g_cols if c in all_cols]
             if present:
-                groups.append((g_name, present))
+                grouped.append((g_num, g_title, present))
                 assigned.update(present)
-        rest = [c for c in all_cols if c not in assigned]
-        if rest:
-            groups.append(('Fitur Lainnya', rest))
+        extra_cols = [c for c in all_cols if c not in assigned]
+        if extra_cols:
+            grouped.append(('04', 'Additional Features', extra_cols))
 
         vals = {}
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Input Fitur Data</h3><span>TANPA RACE &amp; GENDER</span></div>')
-            with st.form(f'tab_form_{st.session_state["tab_ver"]}'):
-                for g_name, g_cols in groups:
-                    markup(f'<div class="form-sec">{esc(g_name)}</div>')
-                    grid = st.columns(3)
-                    for i, c in enumerate(g_cols):
-                        with grid[i % 3]:
-                            if c in meta['numeric']:
-                                info = meta['numeric'][c]
-                                default_val = float(preset.get(c, info['default']))
-                                default_val = max(float(info['min']), min(float(info['max']), default_val))
-                                vals[c] = st.number_input(c, min_value=float(info['min']), max_value=float(info['max']), value=default_val)
+        with st.form(f'studio_tab_form_{st.session_state["tab_ver"]}'):
+            for g_idx, (g_num, g_title, g_cols) in enumerate(grouped):
+                first_cls = ' first' if g_idx == 0 else ''
+                st.markdown(
+                    f'<div class="tab-group-head{first_cls}"><span>{html.escape(g_num)}</span>'
+                    f'<strong>{html.escape(g_title)}</strong></div>',
+                    unsafe_allow_html=True,
+                )
+                cols = st.columns(3, gap='medium')
+                for idx, col_name in enumerate(g_cols):
+                    friendly = TABULAR_LABELS.get(col_name, col_name)
+                    with cols[idx % 3]:
+                        if col_name in meta['numeric']:
+                            n_info = meta['numeric'][col_name]
+                            raw_def = float(preset.get(col_name, n_info['default']))
+                            clamped = max(float(n_info['min']), min(float(n_info['max']), raw_def))
+                            is_int_like = all(float(n_info[k]).is_integer() for k in ('min', 'max', 'default'))
+                            if is_int_like:
+                                vals[col_name] = st.number_input(
+                                    friendly,
+                                    min_value=int(n_info['min']),
+                                    max_value=int(n_info['max']),
+                                    value=int(round(clamped)),
+                                    step=1,
+                                )
                             else:
-                                options = meta['categorical'][c]
-                                idx_opt = options.index(preset[c]) if c in preset and preset[c] in options else 0
-                                vals[c] = st.selectbox(c, options, index=idx_opt)
+                                vals[col_name] = st.number_input(
+                                    friendly,
+                                    min_value=float(n_info['min']),
+                                    max_value=float(n_info['max']),
+                                    value=clamped,
+                                )
+                        else:
+                            opts = meta['categorical'][col_name]
+                            opt_idx = opts.index(preset[col_name]) if col_name in preset and preset[col_name] in opts else 0
+                            vals[col_name] = st.selectbox(friendly, opts, index=opt_idx)
 
-                fb1, fb2 = st.columns([2, 1])
-                with fb1:
-                    do_tab = st.form_submit_button('Run Prediction', type='primary', width='stretch')
-                with fb2:
-                    do_reset = st.form_submit_button('Reset', type='secondary', width='stretch')
+            st.write('')
+            do_tab = st.form_submit_button('Run prediction', type='primary', width='stretch')
 
-            if do_reset:
-                st.session_state['tab_ver'] += 1
-                st.session_state.pop('tabular_result', None)
-                st.rerun()
-
-        res = run_prediction('tabular_result', json.dumps(vals, sort_keys=True), do_tab, lambda: predict_tabular(tab_bundle(), vals))
+        fingerprint = json.dumps(vals, sort_keys=True)
+        res = run_inference('tabular_result', fingerprint, do_tab, lambda: predict_tabular(tab_bundle(), vals))
 
         st.write('')
         if res is not None:
             outputs, elapsed = res[1], res[2]
-            c_l, c_r = st.columns(2, gap='medium')
-            for box, (m_name, probs) in zip((c_l, c_r), outputs.items()):
-                with box:
-                    with st.container(border=True):
-                        markup(f'<div class="widget-head"><h3>TabNet — {esc(m_name)}</h3><span>{elapsed * 1000:.1f} ms</span></div>')
-                        render_prediction(probs, None, dl_key=f'tab_{m_name.lower().replace(" ", "_")}')
+            tl_probs = outputs.get('Transfer learning', {})
+            sc_probs = outputs.get('From scratch', {})
+            tl_top = max(tl_probs.items(), key=lambda x: x[1])[0] if tl_probs else ''
+            sc_top = max(sc_probs.items(), key=lambda x: x[1])[0] if sc_probs else ''
+            same = tl_top == sc_top
+
+            dot_color = '#168655' if same else '#A15C00'
+            summary_txt = (
+                f'Both models predict the same class ({tl_top})'
+                if same
+                else f'Models predict different classes: Transfer Learning ({tl_top}) vs From Scratch ({sc_top})'
+            )
+            st.markdown(
+                f'<div class="agreement-pill">'
+                f'<span style="width:8px;height:8px;border-radius:50%;background:{dot_color};display:inline-block"></span>'
+                f'<span>{html.escape(summary_txt)} &nbsp;&middot;&nbsp; Combined latency {elapsed * 1000:.1f} ms</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+            col_tl, col_sc = st.columns(2, gap='large')
+            with col_tl:
+                with st.container(border=True):
+                    st.markdown(
+                        '<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--primary);margin-bottom:4px">'
+                        'PRETRAINED + FINE-TUNED</div>'
+                        '<h3 style="font-size:22px;margin-bottom:14px">TabNet Transfer Learning</h3>',
+                        unsafe_allow_html=True,
+                    )
+                    render_prediction_panel(
+                        tl_probs,
+                        None,
+                        dl_key='tabnet_transfer_learning',
+                        tone='blue',
+                        fixed_class_order=['<=50K', '>50K'],
+                    )
+            with col_sc:
+                with st.container(border=True):
+                    st.markdown(
+                        '<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-secondary);margin-bottom:4px">'
+                        'SUPERVISED BASELINE</div>'
+                        '<h3 style="font-size:22px;margin-bottom:14px">TabNet From Scratch</h3>',
+                        unsafe_allow_html=True,
+                    )
+                    render_prediction_panel(
+                        sc_probs,
+                        None,
+                        dl_key='tabnet_from_scratch',
+                        tone='charcoal',
+                        fixed_class_order=['<=50K', '>50K'],
+                    )
+            st.caption('Confidence menunjukkan probabilitas internal masing-masing model pada satu sampel, bukan ukuran akurasi umum.')
         else:
-            c_l, c_r = st.columns(2, gap='medium')
-            with c_l:
-                with st.container(border=True):
-                    markup('<div class="widget-head"><h3>TabNet Transfer Learning</h3><span>PRETRAINED</span></div>')
-                    empty_output('Menunggu input', 'Isi fitur di atas lalu klik Run Prediction.')
-            with c_r:
-                with st.container(border=True):
-                    markup('<div class="widget-head"><h3>TabNet From Scratch</h3><span>BASELINE</span></div>')
-                    empty_output('Menunggu input', 'Hasil kedua model ditampilkan berdampingan pada input yang sama.')
+            c1, c2 = st.columns(2, gap='large')
+            with c1:
+                render_empty_state('tabular_grid', 'TabNet Transfer Learning', 'Click Run prediction to evaluate the input profile.')
+            with c2:
+                render_empty_state('tabular_grid', 'TabNet From Scratch', 'Side-by-side baseline prediction will appear here.')
     else:
-        c_l, c_r = st.columns(2, gap='medium')
-        with c_l:
-            with st.container(border=True):
-                markup('<div class="widget-head"><h3>TabNet Transfer Learning</h3><span>PRETRAINED</span></div>')
-                empty_output('Checkpoint TL belum tersedia', 'Ekspor preprocessor.joblib dan tabnet_tl.zip ke artifacts/tabular/.')
-        with c_r:
-            with st.container(border=True):
-                markup('<div class="widget-head"><h3>TabNet From Scratch</h3><span>BASELINE</span></div>')
-                empty_output('Checkpoint Scratch belum tersedia', 'Ekspor tabnet_scratch.zip ke artifacts/tabular/.')
+        render_empty_state('tabular_grid', 'TabNet belum tersedia', 'Ekspor artefak tabular Modul 5 untuk mengaktifkan perbandingan dua model.')
 
     st.write('')
-    # One clean comparison chart of both models from notebook
-    c_chart, c_tbl = st.columns([1.25, 1], gap='medium')
-    with c_chart:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Perbandingan Evaluasi Notebook</h3><span>6,586 DATA TEST</span></div>')
-            tl = MODEL_EVAL['TabNet Transfer Learning']
-            sc = MODEL_EVAL['TabNet From Scratch']
-            svg_chart = svg_grouped_bar_chart(
-                ('Transfer Learning', [tl['accuracy'], tl['precision'], tl['recall'], tl['f1'], tl['weighted_f1']]),
-                ('From Scratch', [sc['accuracy'], sc['precision'], sc['recall'], sc['f1'], sc['weighted_f1']]),
-                ['Accuracy', 'Precision', 'Recall', 'Macro F1', 'Weighted F1'],
-            )
-            markup(f'<div class="chart-wrap">{svg_chart}</div>')
-
-    with c_tbl:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Ringkasan Skor</h3><span>+1.02 PP TL VS SCRATCH</span></div>')
-            markup(
-                '<div class="bento-table-wrap"><table class="bento-table">'
-                '<thead><tr><th>Model</th><th class="num">Acc</th><th class="num">Macro F1</th><th class="num">Benar</th></tr></thead>'
-                '<tbody>'
-                '<tr><td><strong>Transfer Learning</strong></td><td class="num">82.17%</td><td class="num">0.7805</td><td class="num">5,412</td></tr>'
-                '<tr><td><strong>From Scratch</strong></td><td class="num">81.16%</td><td class="num">0.7708</td><td class="num">5,345</td></tr>'
-                '</tbody></table></div>'
-            )
-            st.caption('Simulasi akademik data historis (race & gender dikecualikan), bukan keputusan pendapatan individual.')
-
-    with st.expander('Kurva Pembelajaran, Confusion Matrix & Feature Importance', expanded=False):
-        st.image(str(ROOT / 'evidence' / '03_16_01.png'), caption='Kurva pembelajaran TabNet TL vs From Scratch', width='stretch')
-        cm1, cm2 = st.columns(2)
-        with cm1:
-            st.image(str(ROOT / 'evidence' / '03_16_04.png'), caption='Confusion matrix — Transfer Learning', width='stretch')
-        with cm2:
-            st.image(str(ROOT / 'evidence' / '03_16_07.png'), caption='Confusion matrix — From Scratch', width='stretch')
-        st.image(str(ROOT / 'evidence' / '03_18_05.png'), caption='Feature importance — TabNet Transfer Learning', width='stretch')
+    with st.expander('Historical benchmark & evaluation charts (6,586 test rows)'):
+        tl_rec = MODEL_EVAL['TabNet TL']
+        sc_rec = MODEL_EVAL['TabNet Scratch']
+        st.markdown(
+            f'<div class="eval-kpi-grid">'
+            f'<div class="eval-kpi"><small>TL Accuracy</small><strong>{tl_rec["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>Scratch Accuracy</small><strong>{sc_rec["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>TL Macro F1</small><strong>{tl_rec["f1"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Scratch Macro F1</small><strong>{sc_rec["f1"]:.4f}</strong></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        cm_a, cm_b = st.columns(2, gap='medium')
+        with cm_a:
+            st.markdown('<div class="section-index-tag">TABNET TRANSFER LEARNING</div>', unsafe_allow_html=True)
+            st.markdown(confusion_matrix_html('TabNet TL'), unsafe_allow_html=True)
+        with cm_b:
+            st.markdown('<div class="section-index-tag">TABNET FROM SCRATCH</div>', unsafe_allow_html=True)
+            st.markdown(confusion_matrix_html('TabNet Scratch'), unsafe_allow_html=True)
+        st.write('')
+        st.markdown(training_curves_html('TabNet TL'), unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# 5. EXTRA EXPERIMENT — Flask Logistic Regression (Digits)
+# PAGE 04 — EXTRA EXPERIMENT (Digits 8x8 + Flask Integration)
 # ---------------------------------------------------------------------------
 else:
-    page_header(
-        'Extra Experiment',
-        'Klasifikasi angka tulisan tangan 0–9 (sklearn Digits) menggunakan Logistic Regression pada server Flask.',
-        'FLASK · LOGISTIC REGRESSION',
+    flask_online = check_flask_online(FLASK_URL)
+    can_predict_digits = flask_online or extra_joblib_ready
+    status_txt = 'Flask API Ready' if flask_online else ('Local Model Ready' if extra_joblib_ready else 'Unavailable')
+
+    render_page_header(
+        '04 / EXTRA EXPERIMENT',
+        'Recognize handwritten digits.',
+        'Toggle pixels on the 8 × 8 matrix or load a held-out Digits sample.',
+        can_predict_digits,
+        ready_text=status_txt,
     )
 
-    k1, k2, k3, k4 = st.columns(4, gap='medium')
-    k1.metric('Test Accuracy', f'{EXTRA_METRICS["accuracy"]:.2%}')
-    k2.metric('Macro Precision', f'{EXTRA_METRICS["report"]["macro avg"]["precision"]:.4f}')
-    k3.metric('Macro Recall', f'{EXTRA_METRICS["report"]["macro avg"]["recall"]:.4f}')
-    k4.metric('Macro F1', f'{EXTRA_METRICS["macro_f1"]:.4f}')
+    if 'digit_pixels' not in st.session_state:
+        st.session_state['digit_pixels'] = list(EXTRA_SAMPLES[0]['pixels'])
+
+    def toggle_pixel(idx: int) -> None:
+        arr = list(st.session_state['digit_pixels'])
+        arr[idx] = 0.0 if arr[idx] > 0 else 16.0
+        st.session_state['digit_pixels'] = arr
+        st.session_state.pop('digit_result', None)
+
+    def clear_digits() -> None:
+        st.session_state['digit_pixels'] = [0.0] * 64
+        st.session_state['digit_sample_sel'] = 'Custom grid'
+        st.session_state.pop('digit_result', None)
+
+    def on_digit_sample_change() -> None:
+        choice = st.session_state.get('digit_sample_sel', 'Custom grid')
+        if choice == 'Custom grid':
+            st.session_state['digit_pixels'] = [0.0] * 64
+        else:
+            s_idx = int(choice.split('#')[1].split(' ')[0]) - 1
+            st.session_state['digit_pixels'] = list(EXTRA_SAMPLES[s_idx]['pixels'])
+        st.session_state.pop('digit_result', None)
+
+    sample_options = [f'Sample #{i + 1} — Digit {s["label"]}' for i, s in enumerate(EXTRA_SAMPLES)] + ['Custom grid']
+
+    col_left, col_right = st.columns([1.05, 1], gap='large')
+
+    with col_left:
+        with st.container(border=True):
+            st.selectbox(
+                'Load held-out test sample',
+                sample_options,
+                index=0,
+                key='digit_sample_sel',
+                on_change=on_digit_sample_change,
+            )
+
+            pixels = st.session_state['digit_pixels']
+            with st.container(key='digit_interactive_grid'):
+                for r in range(8):
+                    row_cols = st.columns(8)
+                    for c in range(8):
+                        idx = r * 8 + c
+                        is_lit = pixels[idx] > 0
+                        with row_cols[c]:
+                            st.button(
+                                '■' if is_lit else '·',
+                                key=f'px_{idx}',
+                                type='primary' if is_lit else 'secondary',
+                                on_click=toggle_pixel,
+                                args=(idx,),
+                            )
+
+            active_px = sum(1 for v in pixels if v > 0)
+            st.markdown(
+                f'<div class="meta-caption-row">'
+                f'<span>Active pixels: {active_px} / 64</span>'
+                f'<span>Range: 0–16</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+            b_p, b_c = st.columns([1.6, 1], gap='small')
+            with b_p:
+                do_digit = st.button(
+                    'Predict',
+                    key='digit_predict_btn',
+                    type='primary',
+                    disabled=(not can_predict_digits or active_px == 0),
+                    width='stretch',
+                )
+            with b_c:
+                st.button('Clear', key='digit_clear_btn', type='secondary', on_click=clear_digits, width='stretch')
+
+            if flask_online:
+                st.write('')
+                st.link_button('Open standalone Flask workspace  ↗', FLASK_URL, width='stretch')
+            else:
+                st.caption(f'Server Flask belum aktif pada `{FLASK_URL}`. Prediksi di halaman ini dijalankan melalui artefak `extra/digits_model.joblib`.')
+
+    with col_right:
+        with st.container(border=True):
+            def _predict_digits():
+                if flask_online:
+                    resp = call_flask_predict(FLASK_URL, st.session_state['digit_pixels'])
+                else:
+                    extra_dir = str(ROOT / 'extra')
+                    if extra_dir not in sys.path:
+                        sys.path.insert(0, extra_dir)
+                    from predict import predict as local_digit_predict
+                    resp = local_digit_predict(st.session_state['digit_pixels'])
+                return {f'Digit {k}': float(v) for k, v in resp['probabilities'].items()}
+
+            fp_digits = json.dumps(st.session_state['digit_pixels'])
+            res = (
+                run_inference('digit_result', fp_digits, do_digit, _predict_digits)
+                if (can_predict_digits and active_px > 0)
+                else None
+            )
+            if res is not None:
+                render_prediction_panel(res[1], res[2], dl_key='digits_logreg_prediction', tone='blue')
+            else:
+                render_empty_state(
+                    'digit_matrix',
+                    'Awaiting 8 × 8 digit input',
+                    'Click pixels on the 8 × 8 matrix or pick a test sample, then click Predict.',
+                )
 
     st.write('')
-    c_left, c_right = st.columns([1, 1.25], gap='medium')
-    with c_left:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Workspace Canvas Flask</h3><span>8 &times; 8 PIXELS</span></div>')
-            idx = st.selectbox(
-                'Preview sampel held-out test',
-                range(len(EXTRA_SAMPLES)),
-                format_func=lambda i: f'Sampel #{i + 1} — Label {EXTRA_SAMPLES[i]["label"]}',
-            )
-            smp = EXTRA_SAMPLES[idx]
-            markup(
-                '<div style="display:flex;align-items:center;gap:16px;padding:10px 0 14px">'
-                f'{digit_grid_html(smp["pixels"])}'
-                f'<div style="font-size:12.5px;color:#61748A;line-height:1.6">'
-                f'<strong style="color:#15263D;font-size:15px;display:block">Label Asli: {smp["label"]}</strong>'
-                f'Input: 64 fitur (0–16)<br>'
-                f'Pipeline: StandardScaler + LogReg<br>'
-                f'Endpoint: <code>{esc(FLASK_URL)}</code>'
-                f'</div></div>'
-            )
-            st.link_button('Buka Workspace Flask  ↗', FLASK_URL, type='primary', width='stretch')
-            st.code('pdm run extra', language='bash')
+    with st.expander('Evaluation metrics & confusion matrix (360 test samples)'):
+        st.markdown(
+            f'<div class="eval-kpi-grid">'
+            f'<div class="eval-kpi"><small>Accuracy</small><strong>{EXTRA_METRICS["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>Precision</small><strong>{EXTRA_METRICS["report"]["macro avg"]["precision"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Recall</small><strong>{EXTRA_METRICS["report"]["macro avg"]["recall"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Macro F1</small><strong>{EXTRA_METRICS["macro_f1"]:.4f}</strong></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(confusion_matrix_html('Digits (Extra)'), unsafe_allow_html=True)
 
-    with c_right:
-        with st.container(border=True):
-            markup('<div class="widget-head"><h3>Confusion Matrix</h3><span>360 TEST SAMPLES</span></div>')
-            st.image(str(ROOT / 'extra' / 'confusion.png'), caption='Confusion matrix Logistic Regression (held-out test set)', width='stretch')
+render_footer()
+st.markdown('</div>', unsafe_allow_html=True)

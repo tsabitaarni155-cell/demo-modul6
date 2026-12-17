@@ -1,0 +1,15 @@
+{
+  "classes": [
+    "paper",
+    "rock",
+    "scissors"
+  ],
+  "image_size": [
+    224,
+    224
+  ],
+  "tensorflow": "2.21.0",
+  "accuracy": 1.0,
+  "macro_f1": 1.0,
+  "test_size": 378
+}

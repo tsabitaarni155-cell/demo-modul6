@@ -1,0 +1,150 @@
+/* =========================================================
+   MOTION DESIGN & MICROINTERACTIONS (ML Studio)
+   ========================================================= */
+
+@keyframes maskLineReveal {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUpSoft {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menuPanelReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    top: 6%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 92%;
+    opacity: 0;
+  }
+}
+
+@keyframes tokenPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Initial Hero Staggered Masked Reveal */
+.hero-headline .hl-dark {
+  animation: maskLineReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-headline .hl-gray {
+  animation: maskLineReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+}
+
+.hero-sub {
+  animation: fadeUpSoft 640ms cubic-bezier(0.22, 1, 0.36, 1) 170ms both;
+}
+
+.hero-cta-row {
+  animation: fadeUpSoft 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.studio-wordmark {
+  animation: fadeUpSoft 760ms cubic-bezier(0.22, 1, 0.36, 1) 290ms both;
+}
+
+/* Section & Page Transition */
+.page-enter {
+  animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.studio-section {
+  animation: fadeUpSoft 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Menu Panel & Staggered Items */
+div.st-key-nav_menu_panel {
+  animation: menuPanelReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+div.st-key-menu_item_0 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both; }
+div.st-key-menu_item_1 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both; }
+div.st-key-menu_item_2 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both; }
+div.st-key-menu_item_3 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
+div.st-key-menu_item_4 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both; }
+
+/* Prediction Output Animations */
+.pred-reveal {
+  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prob-fill {
+  animation: barGrow 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tok-pill {
+  animation: tokenPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Image Scanning Line during Preview / Active State */
+.image-preview-stage.scanning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #143DFF, transparent);
+  box-shadow: 0 0 12px rgba(20, 61, 255, 0.55);
+  animation: scanSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
