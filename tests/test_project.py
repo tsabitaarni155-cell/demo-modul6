@@ -96,13 +96,20 @@ class ProjectTests(unittest.TestCase):
         from inference import load_image, predict_image
 
         bundle = load_image()
-        for expected in ('rock', 'paper', 'scissors'):
-            im = Image.open(ROOT / 'src' / 'assets' / 'samples' / f'{expected}.png')
-            probs = predict_image(bundle, im)
-            self.assertEqual(set(probs.keys()), {'paper', 'rock', 'scissors'})
-            self.assertAlmostEqual(sum(probs.values()), 1.0, places=4)
-            top_cls = max(probs.items(), key=lambda x: x[1])[0]
-            self.assertEqual(top_cls, expected)
+        try:
+            for expected in ('rock', 'paper', 'scissors'):
+                im = Image.open(ROOT / 'src' / 'assets' / 'samples' / f'{expected}.png')
+                probs = predict_image(bundle, im)
+                self.assertEqual(set(probs.keys()), {'paper', 'rock', 'scissors'})
+                self.assertAlmostEqual(sum(probs.values()), 1.0, places=4)
+                top_cls = max(probs.items(), key=lambda x: x[1])[0]
+                self.assertEqual(top_cls, expected)
+            # Guarantee TensorFlow is isolated in worker process so Linux LLVM never collides with PyTorch
+            self.assertNotIn('tensorflow', sys.modules)
+        finally:
+            close_fn = getattr(bundle[0], 'close', None)
+            if callable(close_fn):
+                close_fn()
 
     def test_text_real_inference(self):
         from inference import load_text, predict_text, tokenize_text
@@ -122,6 +129,7 @@ class ProjectTests(unittest.TestCase):
             self.assertGreater(len(tokens), 4)
             top_cls = max(probs.items(), key=lambda x: x[1])[0]
             self.assertEqual(top_cls, expected)
+        self.assertNotIn('tensorflow', sys.modules)
 
     def test_tabular_real_inference(self):
         from inference import load_tabular, predict_tabular

@@ -201,9 +201,10 @@ TABULAR_PRESETS = {
 
 def _release_heavy_bundle(bundle) -> None:
     try:
-        if isinstance(bundle, tuple) and len(bundle) == 2:
-            from tensorflow import keras
-            keras.backend.clear_session()
+        if isinstance(bundle, tuple) and len(bundle) >= 1:
+            close_fn = getattr(bundle[0], 'close', None)
+            if callable(close_fn):
+                close_fn()
     except Exception:
         pass
     gc.collect()
@@ -891,13 +892,17 @@ else:
         with st.container(border=True):
             def _predict_digits():
                 if flask_online:
-                    resp = call_flask_predict(FLASK_URL, st.session_state['digit_pixels'])
-                else:
-                    extra_dir = str(ROOT / 'extra')
-                    if extra_dir not in sys.path:
-                        sys.path.insert(0, extra_dir)
-                    from predict import predict as local_digit_predict
-                    resp = local_digit_predict(st.session_state['digit_pixels'])
+                    try:
+                        resp = call_flask_predict(FLASK_URL, st.session_state['digit_pixels'])
+                        return {f'Digit {k}': float(v) for k, v in resp['probabilities'].items()}
+                    except Exception:
+                        if not extra_joblib_ready:
+                            raise
+                extra_dir = str(ROOT / 'extra')
+                if extra_dir not in sys.path:
+                    sys.path.insert(0, extra_dir)
+                from predict import predict as local_digit_predict
+                resp = local_digit_predict(st.session_state['digit_pixels'])
                 return {f'Digit {k}': float(v) for k, v in resp['probabilities'].items()}
 
             fp_digits = json.dumps(st.session_state['digit_pixels'])

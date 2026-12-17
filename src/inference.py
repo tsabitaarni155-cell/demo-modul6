@@ -1,17 +1,28 @@
+import atexit
+import base64
 import gc
+import importlib.metadata as importlib_meta
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
+import threading
 import numpy as np
 import pandas as pd
 from PIL import Image, ImageOps
 
 os.environ.setdefault('CUDA_VISIBLE_DEVICES', '-1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
+os.environ['USE_TF'] = '0'
+os.environ['USE_TORCH'] = '1'
+os.environ['TRANSFORMERS_NO_TF'] = '1'
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'artifacts'
+TF_WORKER_SCRIPT = Path(__file__).resolve().with_name('_tf_worker.py')
+IPC_PREFIX = 'MLSTUDIO_IPC:'
 
 REQUIRED = {
     'image': ('metadata.json', 'resnet101.weights.h5'),
@@ -33,6 +44,16 @@ EXPECTED_META_KEYS = {
     'text': ('classes', 'max_length'),
     'tabular': ('columns', 'numeric', 'categorical', 'input_dim', 'sklearn'),
 }
+
+
+def _installed_tf_version() -> str | None:
+    """Read TensorFlow package version from dist-info metadata WITHOUT importing TensorFlow C++ libraries."""
+    for pkg in ('tensorflow', 'tensorflow-cpu', 'tensorflow-intel'):
+        try:
+            return importlib_meta.version(pkg)
+        except importlib_meta.PackageNotFoundError:
+            continue
+    return None
 
 
 def is_lfs_pointer(path: Path) -> bool:
@@ -90,12 +111,9 @@ def inspect_artifact(kind):
             if 'image_size' in meta and list(meta['image_size']) != [224, 224]:
                 warnings.append(f"Ukuran gambar metadata {meta['image_size']} berbeda dari default [224, 224].")
             if 'tensorflow' in meta:
-                try:
-                    import tensorflow as tf
-                    if tf.__version__ != meta['tensorflow']:
-                        warnings.append(f"Versi TensorFlow artefak {meta['tensorflow']}; environment {tf.__version__}.")
-                except ImportError:
-                    pass
+                tf_ver = _installed_tf_version()
+                if tf_ver and tf_ver != meta['tensorflow']:
+                    warnings.append(f"Versi TensorFlow artefak {meta['tensorflow']}; environment {tf_ver}.")
 
         elif kind == 'text' and 'classes' in meta:
             if not isinstance(meta['classes'], list) or len(meta['classes']) != 3:
@@ -148,47 +166,116 @@ def normalize_text(text):
     return re.sub(r'\s+', ' ', text.lower()).strip()
 
 
+class _TensorFlowWorkerClient:
+    """Persistent subprocess client for ResNet101 inference so TensorFlow never enters the PyTorch process."""
+
+    def __init__(self, image_dir: Path):
+        self._image_dir = image_dir
+        self._lock = threading.Lock()
+        self._proc = None
+        self._start()
+        atexit.register(self.close)
+
+    def _start(self) -> None:
+        env = os.environ.copy()
+        env['CUDA_VISIBLE_DEVICES'] = '-1'
+        env['TF_CPP_MIN_LOG_LEVEL'] = '2'
+        env['USE_TF'] = '1'
+        env.pop('TRANSFORMERS_NO_TF', None)
+        self._proc = subprocess.Popen(
+            [sys.executable, '-u', str(TF_WORKER_SCRIPT), str(self._image_dir)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding='utf-8',
+            bufsize=1,
+            env=env,
+        )
+        resp = self._read_ipc()
+        if not resp.get('ok'):
+            err = resp.get('error', 'Gagal memuat worker ResNet101.')
+            self.close()
+            raise RuntimeError(err)
+
+    def _read_ipc(self) -> dict:
+        assert self._proc is not None and self._proc.stdout is not None
+        while True:
+            line = self._proc.stdout.readline()
+            if not line:
+                stderr_tail = ''
+                if self._proc.stderr is not None:
+                    try:
+                        stderr_tail = self._proc.stderr.read()[-600:]
+                    except Exception:
+                        pass
+                raise RuntimeError(f'Worker ResNet101 berhenti tak terduga. {stderr_tail}'.strip())
+            stripped = line.strip()
+            if stripped.startswith(IPC_PREFIX):
+                return json.loads(stripped[len(IPC_PREFIX):])
+
+    def predict(self, batch: np.ndarray) -> list[float]:
+        contiguous = np.ascontiguousarray(batch, dtype=np.float32)
+        payload = {
+            'cmd': 'predict',
+            'shape': list(contiguous.shape),
+            'b64': base64.b64encode(contiguous.tobytes()).decode('ascii'),
+        }
+        with self._lock:
+            if self._proc is None or self._proc.poll() is not None:
+                self._start()
+            assert self._proc is not None and self._proc.stdin is not None
+            self._proc.stdin.write(json.dumps(payload) + '\n')
+            self._proc.stdin.flush()
+            resp = self._read_ipc()
+        if not resp.get('ok'):
+            raise RuntimeError(resp.get('error', 'Inferensi ResNet101 gagal.'))
+        return resp['probs']
+
+    def close(self) -> None:
+        proc = self._proc
+        self._proc = None
+        if proc is None:
+            return
+        try:
+            if proc.poll() is None and proc.stdin is not None:
+                proc.stdin.write(json.dumps({'cmd': 'close'}) + '\n')
+                proc.stdin.flush()
+                proc.wait(timeout=2)
+        except Exception:
+            pass
+        finally:
+            if proc.poll() is None:
+                try:
+                    proc.kill()
+                    proc.wait(timeout=2)
+                except Exception:
+                    pass
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except Exception:
+                        pass
+
+
 def load_image():
     check = inspect_artifact('image')
     if not check['ready']:
         raise RuntimeError('Artefak ResNet101 belum siap: ' + '; '.join(check['missing_files'] + check['errors']))
-    import tensorflow as tf
-    from tensorflow import keras
-    from tensorflow.keras import layers
-    from tensorflow.keras.applications import ResNet101
-    from tensorflow.keras.applications.resnet import preprocess_input
-
-    try:
-        tf.config.set_visible_devices([], 'GPU')
-    except Exception:
-        pass
-
     meta = metadata('image')
-    h, w = meta.get('image_size', [224, 224])
-    augmentation = keras.Sequential(
-        [layers.RandomRotation(0.04, seed=42), layers.RandomZoom(0.1, seed=42), layers.RandomContrast(0.1, seed=42)],
-        name='augmentation',
-    )
-    base = ResNet101(weights=None, include_top=False, input_shape=(h, w, 3))
-    base.trainable = False
-    inputs = keras.Input(shape=(h, w, 3))
-    x = augmentation(inputs)
-    x = layers.Lambda(preprocess_input, name='resnet_preprocess')(x)
-    x = base(x, training=False)
-    x = layers.GlobalAveragePooling2D()(x)
-    x = layers.Dense(128, activation='relu')(x)
-    x = layers.Dropout(0.3)(x)
-    model = keras.Model(inputs, layers.Dense(len(meta['classes']), activation='softmax')(x), name='resnet101_transfer')
-    model.load_weights(ARTIFACTS / 'image' / 'resnet101.weights.h5')
-    gc.collect()
-    return model, meta
+    worker = _TensorFlowWorkerClient(ARTIFACTS / 'image')
+    return worker, meta
 
 
 def predict_image(bundle, image):
-    model, meta = bundle
+    worker, meta = bundle
     size = tuple(meta.get('image_size', (224, 224)))
     batch = image_input(image, target_size=size)
-    probs = model(batch, training=False).numpy()[0]
+    if hasattr(worker, 'predict') and isinstance(worker, _TensorFlowWorkerClient):
+        probs = worker.predict(batch)
+    else:
+        probs = worker(batch, training=False).numpy()[0]
     return {str(cls): float(p) for cls, p in zip(meta['classes'], probs)}
 
 
