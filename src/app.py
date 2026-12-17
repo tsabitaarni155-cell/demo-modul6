@@ -13,6 +13,7 @@ from PIL import Image
 
 from inference import (
     ROOT,
+    inspect_artifact,
     load_image,
     load_tabular,
     load_text,
@@ -216,29 +217,47 @@ def page_header(title: str, subtitle: str, right_tag: str = '') -> None:
 
 
 def checkpoint_bar(kind: str) -> bool:
-    ok = ready(kind)
-    label = 'Checkpoint tersedia' if ok else 'Checkpoint belum diekspor'
-    detail = (
-        'Siap digunakan untuk inferensi lokal tanpa training ulang.'
-        if ok
-        else f'Ekspor artefak dari notebook Modul 5 ke folder artifacts/{kind}/ lalu restart Streamlit.'
-    )
-    pill = f'<span class="pill {"ok" if ok else ""}">{dot(ok)}{"READY" if ok else "BELUM EKSPOR"}</span>'
+    info = inspect_artifact(kind)
+    ok = info['ready']
+    label = 'Checkpoint & preprocessing tervalidasi' if ok else 'Checkpoint belum siap'
+    if ok:
+        detail = 'Seluruh file artefak dan schema preprocessing lulus pemeriksaan otomatis.'
+    elif info['missing_files']:
+        detail = f"File belum ditemukan di artifacts/{kind}/: {', '.join(info['missing_files'])}."
+    else:
+        detail = info['errors'][0]
+
+    pill = f'<span class="pill {"ok" if ok else ""}">{dot(ok)}{"READY" if ok else "BELUM SIAP"}</span>'
     markup(
         f'<div class="ckpt-bar {"ok" if ok else ""}">'
-        f'<div><strong>{label}</strong><span>{detail}</span></div>'
+        f'<div><strong>{label}</strong><span>{esc(detail)}</span></div>'
         f'{pill}'
         f'</div>'
     )
-    if not ok:
-        with st.expander('Instruksi ekspor checkpoint Modul 5'):
+    for w in info['warnings']:
+        st.warning(w)
+    for e in info['errors']:
+        st.error(e)
+
+    with st.expander('Pemeriksaan otomatis artefak & instruksi ekspor'):
+        rows = ''.join(
+            f'<tr><td><code>{esc(fname)}</code></td>'
+            f'<td>{"Tersedia" if exists else "Belum ada"}</td>'
+            f'<td class="num">{f"{size / 1024:.1f} KB" if exists else "—"}</td></tr>'
+            for fname, exists, size in info['files']
+        )
+        markup(
+            '<div class="bento-table-wrap" style="margin-bottom:10px"><table class="bento-table">'
+            '<thead><tr><th>File Wajib</th><th>Status</th><th class="num">Ukuran</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table></div>'
+        )
+        if ok:
+            st.json(info['metadata'])
+        else:
             st.markdown(
-                f'Jalankan sel ekspor di `notebooks/export/` untuk model `{kind}`, ekstrak ZIP ke root proyek sehingga file tersedia di `artifacts/{kind}/`, lalu restart server Streamlit. '
-                'Jika runtime Colab sebelumnya sudah hilang, jalankan ulang notebook ekspor terkait terlebih dahulu (tidak dilakukan otomatis di dashboard).'
+                f"Jalankan notebook ekspor `{info['export_notebook']}` di Google Colab (GPU disarankan), "
+                f"ekstrak ZIP hasilnya ke root proyek sehingga file masuk ke `artifacts/{kind}/`, lalu restart Streamlit."
             )
-    else:
-        with st.expander('Metadata checkpoint'):
-            st.json(metadata(kind))
     return ok
 
 

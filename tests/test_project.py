@@ -7,7 +7,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder,StandardScaler
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT/'extra')]
-from inference import image_input,normalize_text,tabular_input,ready,REQUIRED
+from inference import image_input,normalize_text,tabular_input,ready,REQUIRED,inspect_artifact
 from predict import predict
 class ProjectTests(unittest.TestCase):
     def test_image_preprocessing(self):
@@ -32,7 +32,14 @@ class ProjectTests(unittest.TestCase):
                 with self.assertRaises((ValueError,TypeError)):predict(bad)
     def test_artifact_availability(self):
         for key, names in REQUIRED.items():
-            self.assertEqual(ready(key),all((ROOT/'artifacts'/key/name).is_file() for name in names))
+            info=inspect_artifact(key)
+            self.assertEqual(info['kind'],key)
+            self.assertEqual(len(info['files']),len(names))
+            if not all((ROOT/'artifacts'/key/name).is_file() for name in names):
+                self.assertFalse(ready(key))
+                self.assertTrue(len(info['missing_files'])>0)
+    def test_inspect_artifact_invalid_kind(self):
+        with self.assertRaises(ValueError):inspect_artifact('unknown')
     def test_source_syntax(self):
         for folder in ['src','extra']:
             for p in (ROOT/folder).glob('*.py'):ast.parse(p.read_text())

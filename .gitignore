@@ -1,5 +1,13 @@
+# Python & PDM environment
 .venv/
 .pdm-python
 __pycache__/
 *.pyc
-artifacts/*/
+*.pyo
+
+# Raw datasets & temporary export archives (keep out of Git)
+citra.zip
+teks.csv
+tabular.csv
+artifacts_*.zip
+*.tmp
