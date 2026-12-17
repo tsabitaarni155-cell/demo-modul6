@@ -1,0 +1,16 @@
+test_artifact_availability (test_project.ProjectTests.test_artifact_availability) ... ok
+test_extra_input_validation (test_project.ProjectTests.test_extra_input_validation) ... ok
+test_extra_real_predictions (test_project.ProjectTests.test_extra_real_predictions) ... ok
+test_image_grayscale (test_project.ProjectTests.test_image_grayscale) ... ok
+test_image_preprocessing (test_project.ProjectTests.test_image_preprocessing) ... ok
+test_optional_flask_api (test_project.ProjectTests.test_optional_flask_api) ... skipped 'Flask belum terinstal'
+test_source_syntax (test_project.ProjectTests.test_source_syntax) ... ok
+test_tabular_transform_not_refit (test_project.ProjectTests.test_tabular_transform_not_refit) ... ok
+test_text_normalization (test_project.ProjectTests.test_text_normalization) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.027s
+
+OK (skipped=1)
+
+Browser template check: rendered Jinja HTML and CSS with Chromium using actual Digits prediction function (local JS bridge in place of HTTP). Sample selection, 10 probabilities, clear action, mobile width and JavaScript error check passed. HTTP server and Streamlit runtime not tested: dependencies unavailable.

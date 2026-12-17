@@ -1,0 +1,194 @@
+CELL 2
+TensorFlow: 2.21.0 GPU: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]
+
+
+CELL 4
+ZIP: /content/modul5_assignment/citra.zip Bytes: 200843640
+
+
+CELL 6
+Contoh struktur: ['paper/paper01-000.png', 'paper/paper01-001.png', 'paper/paper01-002.png', 'paper/paper01-003.png', 'paper/paper01-004.png', 'paper/paper01-005.png', 'paper/paper01-006.png', 'paper/paper01-007.png']
+Gambar valid: 2520 Rusak: 0 Hash konflik: 0 Data unik: 2520
+Kelas: ['paper', 'rock', 'scissors']
+Struktur siap: /content/modul5_assignment/image_split
+
+
+CELL 8
+Ukuran split: {'train': 1764, 'val': 378, 'test': 378}
+Proporsi aktual: {'train': 0.7, 'val': 0.15, 'test': 0.15}
+
+
+CELL 8
+split     test  train  val
+label                     
+paper      126    588  126
+rock       126    588  126
+scissors   126    588  126
+
+CELL 10
+Jumlah gambar unik: 2520 Jumlah kelas: 3
+
+
+CELL 10
+        width  height
+count  2520.0  2520.0
+mean    300.0   300.0
+std       0.0     0.0
+min     300.0   300.0
+25%     300.0   300.0
+50%     300.0   300.0
+75%     300.0   300.0
+max     300.0   300.0
+
+CELL 10
+<Figure size 1100x400 with 1 Axes>
+
+CELL 10
+<Figure size 1000x300 with 2 Axes>
+
+CELL 10
+<Figure size 900x300 with 3 Axes>
+
+CELL 12
+Found 1764 files belonging to 3 classes.
+Found 378 files belonging to 3 classes.
+Found 378 files belonging to 3 classes.
+
+
+CELL 12
+<Figure size 1200x600 with 8 Axes>
+
+CELL 14
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/resnet/resnet101_weights_tf_dim_ordering_tf_kernels_notop.h5
+171446536/171446536 ━━━━━━━━━━━━━━━━━━━━ 1s 0us/step
+
+
+CELL 14
+Model: "resnet101_transfer"
+
+
+CELL 14
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ input_layer_2 (InputLayer)      │ (None, 224, 224, 3)    │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ augmentation (Sequential)       │ (None, 224, 224, 3)    │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ resnet_preprocess (Lambda)      │ (None, 224, 224, 3)    │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ resnet101 (Functional)          │ (None, 7, 7, 2048)     │    42,658,176 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ global_average_pooling2d        │ (None, 2048)           │             0 │
+│ (GlobalAveragePooling2D)        │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 128)            │       262,272 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 128)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 3)              │           387 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+
+
+CELL 14
+ Total params: 42,920,835 (163.73 MB)
+
+
+CELL 14
+ Trainable params: 262,659 (1.00 MB)
+
+
+CELL 14
+ Non-trainable params: 42,658,176 (162.73 MB)
+
+
+CELL 16
+Epoch 1/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 42s 400ms/step - accuracy: 0.8861 - loss: 0.3099 - val_accuracy: 0.9947 - val_loss: 0.0378
+Epoch 2/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 15s 266ms/step - accuracy: 0.9926 - loss: 0.0373 - val_accuracy: 1.0000 - val_loss: 0.0121
+Epoch 3/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 15s 272ms/step - accuracy: 0.9983 - loss: 0.0153 - val_accuracy: 1.0000 - val_loss: 0.0111
+Epoch 4/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 277ms/step - accuracy: 0.9983 - loss: 0.0137 - val_accuracy: 1.0000 - val_loss: 0.0065
+Epoch 5/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 279ms/step - accuracy: 0.9989 - loss: 0.0073 - val_accuracy: 1.0000 - val_loss: 0.0085
+Epoch 6/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 292ms/step - accuracy: 0.9994 - loss: 0.0059 - val_accuracy: 1.0000 - val_loss: 0.0012
+Epoch 7/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 17s 299ms/step - accuracy: 1.0000 - loss: 0.0037 - val_accuracy: 1.0000 - val_loss: 0.0011
+Epoch 8/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 290ms/step - accuracy: 1.0000 - loss: 0.0022 - val_accuracy: 1.0000 - val_loss: 7.0175e-04
+Epoch 9/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 286ms/step - accuracy: 1.0000 - loss: 0.0020 - val_accuracy: 1.0000 - val_loss: 6.8636e-04
+Epoch 10/10
+56/56 ━━━━━━━━━━━━━━━━━━━━ 16s 285ms/step - accuracy: 1.0000 - loss: 0.0017 - val_accuracy: 1.0000 - val_loss: 6.4720e-04
+Epoch selesai: 10
+
+
+CELL 18
+<Figure size 1200x400 with 2 Axes>
+
+CELL 18
+12/12 ━━━━━━━━━━━━━━━━━━━━ 3s 222ms/step - accuracy: 1.0000 - loss: 7.8956e-04
+12/12 ━━━━━━━━━━━━━━━━━━━━ 10s 500ms/step
+Test loss: 0.0008 | Test accuracy: 1.0000
+              precision    recall  f1-score   support
+
+       paper       1.00      1.00      1.00       126
+        rock       1.00      1.00      1.00       126
+    scissors       1.00      1.00      1.00       126
+
+    accuracy                           1.00       378
+   macro avg       1.00      1.00      1.00       378
+weighted avg       1.00      1.00      1.00       378
+
+
+
+CELL 18
+<Figure size 640x480 with 1 Axes>
+
+CELL 20
+                                                file true_label
+0  fb1266bae65016a55730b133a426ba2b36fb00a8d232e4...   scissors
+1  54843f758c4faf19927cfa72b8d522dea2c2cae2afca93...   scissors
+2  4b82df1ae4a7276ea75b62307a21458934b9561d8eb21b...      paper
+3  e584be44032a7294b9706f644675c468feab028322a7d0...       rock
+4  4986acb20566505c0093d71937780f0d373575ecdae71c...       rock
+5  47f1d34653187b58a7a58338bedad99c2ccb45162dfc84...       rock
+6  221ee800fa461addef1cca58ed3980a5b9cd7647309f88...   scissors
+7  4e104feca3a8b70bf5fbfd260524aeebbfffd0225e1a15...      paper
+8  a2e12eef666b1273c0232fc5aa780b3156dd47db503b7c...      paper
+9  9ef399099f6ba566f95e33a225a9e2a726477b91b2f8cf...   scissors
+
+CELL 22
+<Figure size 1600x700 with 10 Axes>
+
+CELL 22
+                                                file true_label prediction  \
+0  /content/modul5_assignment/image_split/test/sc...   scissors   scissors   
+1  /content/modul5_assignment/image_split/test/sc...   scissors   scissors   
+2  /content/modul5_assignment/image_split/test/pa...      paper      paper   
+3  /content/modul5_assignment/image_split/test/ro...       rock       rock   
+4  /content/modul5_assignment/image_split/test/ro...       rock       rock   
+5  /content/modul5_assignment/image_split/test/ro...       rock       rock   
+6  /content/modul5_assignment/image_split/test/sc...   scissors   scissors   
+7  /content/modul5_assignment/image_split/test/pa...      paper      paper   
+8  /content/modul5_assignment/image_split/test/pa...      paper      paper   
+9  /content/modul5_assignment/image_split/test/sc...   scissors   scissors   
+
+   confidence  correct  
+0    0.999454     True  
+1    0.998829     True  
+2    0.999980     True  
+3    0.999965     True  
+4    0.999144     True  
+5    0.999988     True  
+6    0.999906     True  
+7    0.999985     True  
+8    0.999670     True  
+9    0.999979     True  
+
+CELL 22
+Benar pada sampel: 10 / 10
+Bahan verifikasi asisten: grafik training, report test, dan prediksi 10 gambar di atas.

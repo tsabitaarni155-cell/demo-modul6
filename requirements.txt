@@ -1,0 +1,12 @@
+streamlit>=1.42,<2
+pandas>=2.2,<3
+numpy>=1.26,<3
+pillow>=10,<13
+tensorflow==2.21.0
+torch>=2.6,<3
+transformers==4.51.3
+pytorch-tabnet==4.1.0
+scikit-learn==1.8.0
+joblib>=1.5,<2
+flask>=3.1,<4
+matplotlib>=3.9,<4

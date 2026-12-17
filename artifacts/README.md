@@ -1,0 +1,1 @@
+Ekstrak tiga ZIP artefak yang dibuat oleh sel ekspor Modul 5 ke root proyek. Folder image, text dan tabular akan tercipta. Tidak ada bobot hasil training Modul 5 dalam unggahan awal; status dashboard menunjukkan kondisi sebenarnya. Lihat README utama.

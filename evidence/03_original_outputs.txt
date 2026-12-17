@@ -1,0 +1,303 @@
+CELL 2
+PyTorch: 2.14.1+cu130 GPU: True
+
+
+CELL 4
+Ukuran data: (43957, 15)
+
+
+CELL 4
+   age  workclass  fnlwgt     education  educational-num      marital-status  \
+0   67    Private  366425     Doctorate               16            Divorced   
+1   17    Private  244602          12th                8       Never-married   
+2   31    Private  174201     Bachelors               13  Married-civ-spouse   
+3   58  State-gov  110199       7th-8th                4  Married-civ-spouse   
+4   25  State-gov  149248  Some-college               10       Never-married   
+
+         occupation   relationship   race gender  capital-gain  capital-loss  \
+0   Exec-managerial  Not-in-family  White   Male         99999             0   
+1     Other-service      Own-child  White   Male             0             0   
+2   Exec-managerial        Husband  White   Male             0             0   
+3  Transport-moving        Husband  White   Male             0             0   
+4     Other-service  Not-in-family  Black   Male             0             0   
+
+   hours-per-week native-country  income_>50K  
+0              60  United-States            1  
+1              15  United-States            0  
+2              40  United-States            1  
+3              40  United-States            0  
+4              40  United-States            0  
+
+CELL 4
+age                 int64
+workclass          object
+fnlwgt              int64
+education          object
+educational-num     int64
+marital-status     object
+occupation         object
+relationship       object
+race               object
+gender             object
+capital-gain        int64
+capital-loss        int64
+hours-per-week      int64
+native-country     object
+income_>50K         int64
+dtype: object
+
+
+CELL 6
+Baris, kolom: (43957, 15) Duplikat: 45
+
+
+CELL 6
+age                   0
+workclass          2498
+fnlwgt                0
+education             0
+educational-num       0
+marital-status        0
+occupation         2506
+relationship          0
+race                  0
+gender                0
+capital-gain          0
+capital-loss          0
+hours-per-week        0
+native-country      763
+income_>50K           0
+Name: missing, dtype: int64
+
+CELL 6
+income_>50K
+0    33439
+1    10518
+Name: count, dtype: int64
+
+CELL 6
+                   count           mean            std      min       25%  \
+age              43957.0      38.617149      13.734401     17.0      28.0   
+fnlwgt           43957.0  189673.004368  105821.522560  13492.0  117496.0   
+educational-num  43957.0      10.074118       2.575092      1.0       9.0   
+capital-gain     43957.0    1093.559797    7570.536063      0.0       0.0   
+capital-loss     43957.0      88.246491     404.588410      0.0       0.0   
+hours-per-week   43957.0      40.407694      12.400303      1.0      40.0   
+income_>50K      43957.0       0.239279       0.426648      0.0       0.0   
+
+                      50%       75%        max  
+age                  37.0      48.0       90.0  
+fnlwgt           178100.0  237671.0  1490400.0  
+educational-num      10.0      12.0       16.0  
+capital-gain          0.0       0.0    99999.0  
+capital-loss          0.0       0.0     4356.0  
+hours-per-week       40.0      45.0       99.0  
+income_>50K           0.0       0.0        1.0  
+
+CELL 6
+                count unique                 top   freq
+workclass       41459      8             Private  30587
+education       43957     16             HS-grad  14197
+marital-status  43957      7  Married-civ-spouse  20147
+occupation      41451     14        Craft-repair   5519
+relationship    43957      6             Husband  17749
+race            43957      5               White  37572
+gender          43957      2                Male  29400
+native-country  43194     41       United-States  39429
+
+CELL 6
+<Figure size 1200x400 with 2 Axes>
+
+CELL 6
+<Figure size 1400x800 with 6 Axes>
+
+CELL 8
+Data setelah audit: 43904 Kombinasi fitur konflik: 4 Fitur dikecualikan: ['race', 'gender']
+Train: (30732, 98) Validation: (6586, 98) Test: (6586, 98)
+
+
+CELL 8
+   train   val  test
+0  23376  5009  5010
+1   7356  1577  1576
+
+CELL 10
+Parameter arsitektur: {'n_d': 16, 'n_a': 16, 'n_steps': 3, 'mask_type': 'entmax', 'gamma': 1.3, 'n_shared': 2, 'n_independent': 2}
+
+
+CELL 10
+/usr/local/lib/python3.13/dist-packages/pytorch_tabnet/abstract_model.py:82: UserWarning: Device used : cuda
+  warnings.warn(f"Device used : {self.device}")
+
+
+CELL 12
+Dimensi input setelah preprocessing: 98
+Output classes: [0 1]
+Decision steps: 3 Decision dimension: 16 Attention dimension: 16
+Pretraining ratio: 0.5 (fitur dimasking untuk rekonstruksi)
+Pretrainer dan classifier memakai konfigurasi encoder yang sama.
+
+
+CELL 14
+epoch 0  | loss: 48.26829| val_0_unsup_loss_numpy: 2.222100019454956|  0:00:04s
+epoch 5  | loss: 0.74671 | val_0_unsup_loss_numpy: 1.0566200017929077|  0:00:18s
+epoch 10 | loss: 0.73299 | val_0_unsup_loss_numpy: 0.9622899889945984|  0:00:32s
+epoch 15 | loss: 0.71914 | val_0_unsup_loss_numpy: 0.94691002368927|  0:00:47s
+epoch 20 | loss: 0.70795 | val_0_unsup_loss_numpy: 0.9293500185012817|  0:01:02s
+epoch 25 | loss: 0.69816 | val_0_unsup_loss_numpy: 0.9274200201034546|  0:01:15s
+Stop training because you reached max_epochs = 30 with best_epoch = 26 and best_val_0_unsup_loss_numpy = 0.9174200296401978
+=== Transfer learning: pretrained + fine-tuning ===
+
+
+CELL 14
+/usr/local/lib/python3.13/dist-packages/pytorch_tabnet/callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+/usr/local/lib/python3.13/dist-packages/pytorch_tabnet/abstract_model.py:248: UserWarning: Loading weights from unsupervised pretraining
+  warnings.warn("Loading weights from unsupervised pretraining")
+
+
+CELL 14
+epoch 0  | loss: 0.5246  | train_accuracy: 0.72003 | train_logloss: 0.57645 | valid_accuracy: 0.71773 | valid_logloss: 0.57461 |  0:00:02s
+epoch 5  | loss: 0.37509 | train_accuracy: 0.80053 | train_logloss: 0.38202 | valid_accuracy: 0.79882 | valid_logloss: 0.39636 |  0:00:17s
+epoch 10 | loss: 0.37061 | train_accuracy: 0.81407 | train_logloss: 0.37121 | valid_accuracy: 0.8096  | valid_logloss: 0.38955 |  0:00:33s
+epoch 15 | loss: 0.3588  | train_accuracy: 0.82891 | train_logloss: 0.34561 | valid_accuracy: 0.81658 | valid_logloss: 0.37346 |  0:00:49s
+epoch 20 | loss: 0.34211 | train_accuracy: 0.82367 | train_logloss: 0.34475 | valid_accuracy: 0.81142 | valid_logloss: 0.37507 |  0:01:05s
+
+Early stopping occurred at epoch 21 with best_epoch = 11 and best_valid_logloss = 0.35042
+
+
+CELL 14
+/usr/local/lib/python3.13/dist-packages/pytorch_tabnet/callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+
+
+CELL 14
+=== Baseline: training from scratch ===
+epoch 0  | loss: 0.60472 | train_accuracy: 0.6761  | train_logloss: 0.6208  | valid_accuracy: 0.67522 | valid_logloss: 0.61765 |  0:00:02s
+epoch 5  | loss: 0.37587 | train_accuracy: 0.7993  | train_logloss: 0.39324 | valid_accuracy: 0.80064 | valid_logloss: 0.39727 |  0:00:19s
+epoch 10 | loss: 0.37047 | train_accuracy: 0.82097 | train_logloss: 0.36176 | valid_accuracy: 0.81476 | valid_logloss: 0.3768  |  0:00:34s
+epoch 15 | loss: 0.36083 | train_accuracy: 0.82992 | train_logloss: 0.34616 | valid_accuracy: 0.82311 | valid_logloss: 0.3632  |  0:00:49s
+epoch 20 | loss: 0.3525  | train_accuracy: 0.83154 | train_logloss: 0.33505 | valid_accuracy: 0.82432 | valid_logloss: 0.35759 |  0:01:04s
+epoch 25 | loss: 0.35384 | train_accuracy: 0.8224  | train_logloss: 0.34793 | valid_accuracy: 0.80777 | valid_logloss: 0.37504 |  0:01:19s
+
+Early stopping occurred at epoch 27 with best_epoch = 17 and best_valid_logloss = 0.35614
+
+
+CELL 14
+/usr/local/lib/python3.13/dist-packages/pytorch_tabnet/callbacks.py:172: UserWarning: Best weights from best epoch are automatically used!
+  warnings.warn(wrn_msg)
+
+
+CELL 14
+Epoch aktual TL: 22 Baseline: 28
+
+
+CELL 16
+<Figure size 700x400 with 1 Axes>
+
+CELL 16
+<Figure size 1600x400 with 3 Axes>
+
+CELL 16
+Transfer Learning
+
+
+CELL 16
+              precision    recall  f1-score      support
+<=50K          0.932957  0.824950  0.875636  5010.000000
+>50K           0.593228  0.811548  0.685423  1576.000000
+accuracy       0.821743  0.821743  0.821743     0.821743
+macro avg      0.763093  0.818249  0.780529  6586.000000
+weighted avg   0.851662  0.821743  0.830119  6586.000000
+
+CELL 16
+<Figure size 640x480 with 2 Axes>
+
+CELL 16
+From Scratch
+
+
+CELL 16
+              precision    recall  f1-score     support
+<=50K          0.932920  0.810579  0.867457  5010.00000
+>50K           0.575011  0.814721  0.674193  1576.00000
+accuracy       0.811570  0.811570  0.811570     0.81157
+macro avg      0.753966  0.812650  0.770825  6586.00000
+weighted avg   0.847274  0.811570  0.821210  6586.00000
+
+CELL 16
+<Figure size 640x480 with 2 Axes>
+
+CELL 16
+               model  accuracy  macro_f1  weighted_f1
+0  Transfer Learning  0.821743  0.780529     0.830119
+1       From Scratch  0.811570  0.770825     0.821210
+
+CELL 18
+    True  Pred_TL  Pred_Scratch  TL_OK  Scratch_OK
+0      0        0             0   True        True
+1      0        0             0   True        True
+2      0        0             0   True        True
+3      1        1             1   True        True
+4      0        0             0   True        True
+5      0        1             0  False        True
+6      1        1             1   True        True
+7      0        0             0   True        True
+8      0        0             0   True        True
+9      1        1             1   True        True
+10     1        1             1   True        True
+11     0        0             0   True        True
+12     0        0             0   True        True
+13     0        0             0   True        True
+14     0        1             1  False       False
+
+CELL 18
+TL benar: 5412 Baseline benar: 5345 Total: 6586
+Recall per kelas:
+
+
+CELL 18
+         TL_OK  Scratch_OK
+True                      
+0     0.824950    0.810579
+1     0.811548    0.814721
+
+CELL 18
+Jumlah prediksi berbeda: 401
+
+
+CELL 18
+     True  Pred_TL  Pred_Scratch  TL_OK  Scratch_OK
+5       0        1             0  False        True
+39      0        0             1   True       False
+45      1        1             0   True       False
+47      0        0             1   True       False
+50      0        0             1   True       False
+94      1        1             0   True       False
+116     1        0             1  False        True
+124     0        0             1   True       False
+129     1        1             0   True       False
+140     0        1             0  False        True
+145     0        0             1   True       False
+161     1        1             0   True       False
+173     1        1             0   True       False
+187     1        1             0   True       False
+207     0        0             1   True       False
+
+CELL 18
+<Figure size 900x500 with 1 Axes>
+
+CELL 18
+Selisih accuracy TL - scratch: +1.02 poin persentase
+TL lebih tinggi pada test ini; belum membuktikan peningkatan secara universal.
+Analisis hanya untuk pembelajaran, bukan keputusan pendapatan individual.
+
+
+CELL 20
+               model  accuracy  macro_f1  weighted_f1
+0  Transfer Learning  0.821743  0.780529     0.830119
+1       From Scratch  0.811570  0.770825     0.821210
+
+CELL 20
+Train / Validation / Test: 30732 6586 6586 | Pretrain maks: 30 | Classifier maks: 50
+Tunjukkan sel 6–10 kepada asisten. Verifikasi dan penjelasan langsung tetap dilakukan mahasiswa.

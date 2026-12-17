@@ -1,0 +1,19 @@
+test_artifact_availability (test_project.ProjectTests.test_artifact_availability) ... ok
+test_extra_input_validation (test_project.ProjectTests.test_extra_input_validation) ... ok
+test_extra_real_predictions (test_project.ProjectTests.test_extra_real_predictions) ... ok
+test_image_grayscale (test_project.ProjectTests.test_image_grayscale) ... ok
+test_image_preprocessing (test_project.ProjectTests.test_image_preprocessing) ... ok
+test_optional_flask_api (test_project.ProjectTests.test_optional_flask_api) ... skipped 'Flask belum terinstal'
+test_source_syntax (test_project.ProjectTests.test_source_syntax) ... ok
+test_tabular_transform_not_refit (test_project.ProjectTests.test_tabular_transform_not_refit) ... ok
+test_text_normalization (test_project.ProjectTests.test_text_normalization) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.021s
+
+OK (skipped=1)
+
+Catatan: 8 tes lulus, 1 dilewati (Flask tidak terinstal).
+Prediksi Digits pada 10 sampel test yang disertakan: 9/10 benar (sampel label 1 diprediksi 8).
+Hasil keseluruhan test: accuracy 0.9722222222, macro F1 0.9719402197, n=360.
+Tidak ada klaim uji browser atau inferensi tiga checkpoint Modul 5.

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ML Lab — Extra Experiment (Digits · Flask)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <a class="sb-brand" href="{{ streamlit_url }}">
+          <span class="sb-mark">ML</span>
+          <span>
+            <span class="sb-title">ML Lab</span>
+            <span class="sb-sub">Model Workspace</span>
+          </span>
+        </a>
+        <div class="sb-label">Menu</div>
+        <nav class="nav-list" aria-label="Navigasi utama">
+          <a class="nav-item" href="{{ streamlit_url }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Overview (Streamlit)
+          </a>
+          <a class="nav-item active" href="/" aria-current="page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v5.5L5.2 17.6A2 2 0 0 0 7 20.5h10a2 2 0 0 0 1.8-2.9L14 8.5V3"/><path d="M8.5 14h7"/></svg>
+            Extra Experiment
+          </a>
+        </nav>
+      </div>
+
+      <div class="sb-footer">
+        <div class="sb-pill"><span class="dot-ok"></span>digits_model.joblib</div>
+        <div>Machine Learning &mdash; Module 06<br>Flask &middot; Logistic Regression</div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="dash-header">
+        <div>
+          <h1>Extra Experiment — Digits</h1>
+          <p>Pengujian angka tulisan tangan 0–9 menggunakan Logistic Regression pada server Flask.</p>
+        </div>
+        <div class="header-tag">SKLEARN DIGITS &middot; 8 &times; 8 PIXELS</div>
+      </div>
+
+      <section class="kpi-row">
+        <div class="bento-card navy">
+          <div class="bento-label"><span>Test Accuracy</span><span>HELD-OUT</span></div>
+          <div class="bento-kpi">{{ '%.2f'|format(metrics.accuracy * 100) }}%</div>
+          <div class="bento-sub">StandardScaler &rarr; LogisticRegression (seed {{ metrics.seed }})</div>
+        </div>
+        <div class="bento-card">
+          <div class="bento-label"><span>Macro F1</span><span>10 KELAS</span></div>
+          <div class="bento-kpi">{{ '%.4f'|format(metrics.macro_f1) }}</div>
+          <div class="bento-sub">Precision {{ '%.4f'|format(metrics.report['macro avg'].precision) }} &middot; Recall {{ '%.4f'|format(metrics.report['macro avg'].recall) }}</div>
+        </div>
+        <div class="bento-card">
+          <div class="bento-label"><span>Test Samples</span><span>SPLIT 80/20</span></div>
+          <div class="bento-kpi">{{ metrics.test_size }}</div>
+          <div class="bento-sub">Train: {{ metrics.train_size }} &middot; Total: {{ metrics.train_size + metrics.test_size }} gambar</div>
+        </div>
+      </section>
+
+      <section class="workspace-grid">
+        <article class="bento-card">
+          <div class="widget-head">
+            <h2>Canvas Input 8 &times; 8</h2>
+            <span>64 FITUR (0&ndash;16)</span>
+          </div>
+
+          <label for="samples">Pilih sampel asli dataset Digits</label>
+          <select id="samples">
+            <option value="">Gambar manual pada canvas</option>
+            {% for s in samples %}
+            <option value="{{ loop.index0 }}">Sampel test #{{ loop.index }} &mdash; Angka {{ s.label }}</option>
+            {% endfor %}
+          </select>
+
+          <div class="canvas-row">
+            <div id="grid" role="group" aria-label="Canvas interaktif 8 kali 8"></div>
+            <div class="preview-box">
+              <div class="preview-box-title">Preview Input 8 &times; 8</div>
+              <div class="preview-inner">
+                <div id="model-preview" aria-hidden="true"></div>
+                <div class="preview-stats">
+                  <div>Shape: <strong>(1, 64)</strong></div>
+                  <div>Aktif: <strong id="stat-active">0 / 64</strong></div>
+                  <div>Mean: <strong id="stat-mean">0.00</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="hint">Klik atau seret untuk menggambar. Klik kotak menyala untuk menghapus.</p>
+
+          <div class="actions">
+            <button id="run" type="button" class="btn btn-primary">Predict</button>
+            <button id="clear" type="button" class="btn btn-secondary">Clear Canvas</button>
+          </div>
+        </article>
+
+        <article class="bento-card">
+          <div class="widget-head">
+            <h2>Hasil Prediksi</h2>
+            <span>POST /predict</span>
+          </div>
+
+          <div class="pred-banner" id="pred-banner">
+            <div>
+              <small>Predicted Digit</small>
+              <div id="result" aria-live="polite">&mdash;</div>
+            </div>
+            <div class="pred-meta">
+              <div>Confidence: <strong id="conf">&mdash;</strong></div>
+              <div>Latency: <strong id="latency">&mdash;</strong></div>
+            </div>
+          </div>
+
+          <p id="status" class="status-line">Gambar angka atau pilih sampel test, lalu klik Predict.</p>
+          <div id="probs"></div>
+        </article>
+      </section>
+
+      <section class="bento-card">
+        <div class="widget-head">
+          <h2>Confusion Matrix &amp; Ringkasan Model</h2>
+          <span>360 DATA TEST</span>
+        </div>
+        <div class="eval-grid">
+          <img src="{{ url_for('static', filename='confusion.png') }}" alt="Confusion matrix Logistic Regression pada test set Digits">
+          <div>
+            <div class="spec-row"><span>Dataset</span><strong>sklearn Digits</strong></div>
+            <div class="spec-row"><span>Model</span><strong>StandardScaler + LogisticRegression</strong></div>
+            <div class="spec-row"><span>Train / Test</span><strong>{{ metrics.train_size }} / {{ metrics.test_size }}</strong></div>
+            <div class="spec-row"><span>Weighted F1</span><strong>{{ '%.4f'|format(metrics.report['weighted avg']['f1-score']) }}</strong></div>
+            <div class="spec-row"><span>scikit-learn</span><strong>{{ metrics.sklearn }}</strong></div>
+            <p class="hint" style="margin-top:12px">
+              Model dimuat dari <code>extra/digits_model.joblib</code> saat inferensi tanpa training ulang.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const samples = {{ samples | tojson }};
+    let pixels = Array(64).fill(0);
+    let drawing = false;
+    let ink = 16;
+    let revision = 0;
+
+    const grid = document.getElementById('grid');
+    const preview = document.getElementById('model-preview');
+    const statActive = document.getElementById('stat-active');
+    const statMean = document.getElementById('stat-mean');
+    const resultEl = document.getElementById('result');
+    const confEl = document.getElementById('conf');
+    const latencyEl = document.getElementById('latency');
+    const statusEl = document.getElementById('status');
+    const probsEl = document.getElementById('probs');
+    const bannerEl = document.getElementById('pred-banner');
+
+    const cells = [];
+    const previewCells = [];
+
+    function paint() {
+      let active = 0;
+      let sum = 0;
+      for (let i = 0; i < 64; i++) {
+        const val = pixels[i];
+        if (val > 0) active++;
+        sum += val;
+        const shade = Math.round((val * 255) / 16);
+        const color = `rgb(${shade}, ${shade}, ${shade})`;
+        cells[i].style.background = color;
+        cells[i].setAttribute('aria-pressed', String(val > 0));
+        previewCells[i].style.background = color;
+      }
+      statActive.textContent = `${active} / 64`;
+      statMean.textContent = (sum / 64).toFixed(2);
+    }
+
+    function resetOutput() {
+      revision++;
+      resultEl.textContent = '—';
+      confEl.textContent = '—';
+      latencyEl.textContent = '—';
+      bannerEl.classList.remove('has-result');
+      statusEl.className = 'status-line';
+      statusEl.textContent = 'Gambar angka atau pilih sampel test, lalu klik Predict.';
+      probsEl.replaceChildren();
+    }
+
+    for (let i = 0; i < 64; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pixel';
+      btn.setAttribute('aria-label', `Piksel ${i + 1}`);
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        drawing = true;
+        ink = pixels[i] > 0 ? 0 : 16;
+        pixels[i] = ink;
+        paint();
+        resetOutput();
+      });
+      btn.addEventListener('pointerenter', () => {
+        if (drawing) {
+          pixels[i] = ink;
+          paint();
+          resetOutput();
+        }
+      });
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          pixels[i] = pixels[i] > 0 ? 0 : 16;
+          paint();
+          resetOutput();
+        }
+      });
+      grid.appendChild(btn);
+      cells.push(btn);
+
+      const pCell = document.createElement('i');
+      preview.appendChild(pCell);
+      previewCells.push(pCell);
+    }
+
+    window.addEventListener('pointerup', () => { drawing = false; });
+    window.addEventListener('pointercancel', () => { drawing = false; });
+
+    document.getElementById('samples').addEventListener('change', (e) => {
+      pixels = e.target.value === ''
+        ? Array(64).fill(0)
+        : samples[Number(e.target.value)].pixels.slice();
+      paint();
+      resetOutput();
+    });
+
+    document.getElementById('clear').addEventListener('click', () => {
+      pixels.fill(0);
+      document.getElementById('samples').value = '';
+      paint();
+      resetOutput();
+    });
+
+    document.getElementById('run').addEventListener('click', async () => {
+      const runBtn = document.getElementById('run');
+      runBtn.disabled = true;
+      resetOutput();
+      const current = revision;
+      statusEl.textContent = 'Menjalankan inferensi...';
+      const t0 = performance.now();
+
+      try {
+        const resp = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pixels }),
+        });
+        const data = await resp.json();
+        const elapsed = performance.now() - t0;
+        if (current !== revision) return;
+        if (!resp.ok) throw new Error(data.error || 'Inferensi gagal.');
+
+        const ranked = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
+        resultEl.textContent = data.prediction;
+        confEl.textContent = `${(ranked[0][1] * 100).toFixed(2)}%`;
+        latencyEl.textContent = `${elapsed.toFixed(1)} ms`;
+        bannerEl.classList.add('has-result');
+        statusEl.textContent = 'Distribusi probabilitas 10 kelas:';
+
+        const box = document.createElement('div');
+        box.className = 'prob-box';
+        ranked.forEach(([digit, prob], idx) => {
+          const row = document.createElement('div');
+          row.className = 'prob-row';
+          const lbl = document.createElement('span');
+          lbl.className = 'prob-lbl';
+          lbl.textContent = `D-${digit}`;
+          const track = document.createElement('div');
+          track.className = 'prob-track';
+          const fill = document.createElement('div');
+          fill.className = idx === 0 ? 'prob-fill top' : 'prob-fill';
+          fill.style.width = `${Math.max(0, Math.min(100, prob * 100)).toFixed(2)}%`;
+          track.appendChild(fill);
+          const score = document.createElement('span');
+          score.className = 'prob-val';
+          score.textContent = `${(prob * 100).toFixed(1)}%`;
+          row.append(lbl, track, score);
+          box.appendChild(row);
+        });
+        probsEl.appendChild(box);
+      } catch (err) {
+        if (current === revision) {
+          statusEl.className = 'status-line error';
+          statusEl.textContent = err.message;
+        }
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    paint();
+  </script>
+</body>
+</html>

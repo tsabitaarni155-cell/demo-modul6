@@ -1,0 +1,308 @@
+CELL 2
+ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.
+gradio-client 2.7.2 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+gradio 6.31.0 requires huggingface-hub<3.0,>=1.16.0, but you have huggingface-hub 0.36.2 which is incompatible.
+diffusers 0.42.1 requires huggingface-hub<3.0,>=1.32.0, but you have huggingface-hub 0.36.2 which is incompatible.
+Device: cuda
+
+
+CELL 4
+Ukuran data: (17340, 4)
+
+
+CELL 4
+  sentiments                                     cleaned_review  \
+0   positive  i wish would have gotten one earlier love it a...   
+1    neutral  i ve learned this lesson again open the packag...   
+2    neutral          it is so slow and lags find better option   
+3    neutral  roller ball stopped working within months of m...   
+4    neutral  i like the color and size but it few days out ...   
+
+   cleaned_review_length  review_score  
+0                     19           5.0  
+1                     88           1.0  
+2                      9           2.0  
+3                     12           1.0  
+4                     21           1.0  
+
+CELL 6
+Shape: (17340, 4) Duplikat baris: 1348
+
+
+CELL 6
+sentiments               0
+cleaned_review           3
+cleaned_review_length    0
+review_score             0
+Name: missing, dtype: int64
+
+CELL 6
+Distribusi sentimen:
+
+
+CELL 6
+sentiments
+positive    9503
+neutral     6303
+negative    1534
+Name: count, dtype: int64
+
+CELL 6
+           cleaned_review_length                 review_score                 
+                            mean median min  max         mean median  min  max
+sentiments                                                                    
+negative               43.981095   32.0   1  363     3.362451    4.0  1.0  5.0
+neutral                22.823259   15.0   0  360     3.492464    4.0  1.0  5.0
+positive               33.051457   21.0   1  571     3.799221    5.0  1.0  5.0
+
+CELL 6
+<Figure size 1200x400 with 2 Axes>
+
+CELL 8
+Data unik: 13100 Teks dengan label konflik dibuang: 0
+Train asli: 9170 Train augmented: 10546 Val: 1965 Test: 1965 Tambahan: 1376
+
+
+CELL 8
+          train  train_aug   val  test
+label                                 
+positive   5250       6038  1125  1125
+neutral    3147       3619   674   674
+negative    773        889   166   166
+
+CELL 8
+                                                text     label  label_id
+0  i just received this product today and even th...  negative         0
+1  it broke mouse is unresponsive the wheel is is...  negative         0
+2  i bought these for my daughter they worked wel...  negative         0
+3  purchased two connection between the speakers ...  negative         0
+4  i am very disappointed in this mouse while usi...  negative         0
+
+CELL 8
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/utils/_auth.py:94: UserWarning: 
+The secret `HF_TOKEN` does not exist in your Colab secrets.
+To authenticate with the Hugging Face Hub, create a token in your settings tab (https://huggingface.co/settings/tokens), set it as secret in your Google Colab and restart your session.
+You will be able to reuse this secret in all of your notebooks.
+Please note that authentication is recommended but still optional to access public models or datasets.
+  warnings.warn(
+
+
+CELL 8
+tokenizer_config.json:   0%|          | 0.00/48.0 [00:00<?, ?B/s]
+
+CELL 8
+config.json:   0%|          | 0.00/570 [00:00<?, ?B/s]
+
+CELL 8
+vocab.txt: 0.00B [00:00, ?B/s]
+
+CELL 8
+tokenizer.json: 0.00B [00:00, ?B/s]
+
+CELL 8
+Token contoh: ['i', 'bought', 'one', 'of', 'these', 'for', 'my', 'son', 'to', 'replace', 'the', 'old', 'broken', 'one', 'he', 'had', 'after', 'getting', 'this', 'setup']
+
+
+CELL 10
+model.safetensors:   0%|          | 0.00/440M [00:00<?, ?B/s]
+
+CELL 10
+Some weights of BertForSequenceClassification were not initialized from the model checkpoint at bert-base-uncased and are newly initialized: ['classifier.bias', 'classifier.weight']
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+
+
+CELL 10
+BertConfig {
+  "_attn_implementation_autoset": true,
+  "architectures": [
+    "BertForMaskedLM"
+  ],
+  "attention_probs_dropout_prob": 0.1,
+  "classifier_dropout": null,
+  "gradient_checkpointing": false,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.1,
+  "hidden_size": 768,
+  "id2label": {
+    "0": "negative",
+    "1": "neutral",
+    "2": "positive"
+  },
+  "initializer_range": 0.02,
+  "intermediate_size": 3072,
+  "label2id": {
+    "negative": 0,
+    "neutral": 1,
+    "positive": 2
+  },
+  "layer_norm_eps": 1e-12,
+  "max_position_embeddings": 512,
+  "model_type": "bert",
+  "num_attention_heads": 12,
+  "num_hidden_layers": 12,
+  "pad_token_id": 0,
+  "position_embedding_type": "absolute",
+  "torch_dtype": "float32",
+  "transformers_version": "4.51.3",
+  "type_vocab_size": 2,
+  "use_cache": true,
+  "vocab_size": 30522
+}
+
+Jumlah parameter: 109484547
+
+
+CELL 12
+Train 1:   0%|          | 0/660 [00:00<?, ?it/s]
+
+CELL 12
+Validation 1:   0%|          | 0/123 [00:00<?, ?it/s]
+
+CELL 12
+{'epoch': 1, 'train_loss': 0.5348350894777819, 'train_accuracy': 0.7640811682154371, 'val_loss': 0.3296286578700136, 'val_accuracy': 0.8641221374045801}
+
+
+CELL 12
+Train 2:   0%|          | 0/660 [00:00<?, ?it/s]
+
+CELL 12
+Validation 2:   0%|          | 0/123 [00:00<?, ?it/s]
+
+CELL 12
+{'epoch': 2, 'train_loss': 0.23582414001022958, 'train_accuracy': 0.910013275175422, 'val_loss': 0.32585821044050706, 'val_accuracy': 0.8824427480916031}
+
+
+CELL 12
+Train 3:   0%|          | 0/660 [00:00<?, ?it/s]
+
+CELL 12
+Validation 3:   0%|          | 0/123 [00:00<?, ?it/s]
+
+CELL 12
+{'epoch': 3, 'train_loss': 0.12371152811152969, 'train_accuracy': 0.9599848283709463, 'val_loss': 0.39943860779130125, 'val_accuracy': 0.8951653944020356}
+
+
+CELL 12
+   epoch  train_loss  train_accuracy  val_loss  val_accuracy
+0      1    0.534835        0.764081  0.329629      0.864122
+1      2    0.235824        0.910013  0.325858      0.882443
+2      3    0.123712        0.959985  0.399439      0.895165
+
+CELL 14
+<Figure size 1200x400 with 2 Axes>
+
+CELL 14
+Test:   0%|          | 0/123 [00:00<?, ?it/s]
+
+CELL 14
+Test loss: 0.3711 | Test accuracy: 0.8656
+
+
+CELL 14
+              precision    recall  f1-score      support
+negative       0.657754  0.740964  0.696884   166.000000
+neutral        0.842623  0.762611  0.800623   674.000000
+positive       0.910959  0.945778  0.928042  1125.000000
+accuracy       0.865649  0.865649  0.865649     0.865649
+macro avg      0.803779  0.816451  0.808516  1965.000000
+weighted avg   0.866129  0.865649  0.864809  1965.000000
+
+CELL 14
+<Figure size 640x480 with 2 Axes>
+
+CELL 16
+                                                 text true_label  \
+0   so far have been satisfied with the keyboard a...   positive   
+1   it looks nice but after two months it did not ...   negative   
+2   so far so good great sound and have no trouble...   positive   
+3   it worked less than month before it stopped ch...   negative   
+4                    love it looks and sounds awesome   positive   
+5                    there amazing quality haedphones   positive   
+6   this mouse worked great until it didn the scro...    neutral   
+7   was very happy with this purchase until the le...    neutral   
+8           awesome headset for gaming at great price   positive   
+9                                          everything    neutral   
+10  the keys are responsive and the multi colored ...   positive   
+11  works good for gaming good sound quality could...   positive   
+12  i love how it feels how typing sounds lighting...   positive   
+13  just literally snap in usb and go easy to hold...   positive   
+14  bought it on august th and it died april th it...    neutral   
+
+   predicted_label  
+0         positive  
+1          neutral  
+2         positive  
+3         negative  
+4         positive  
+5         positive  
+6          neutral  
+7          neutral  
+8         positive  
+9          neutral  
+10        positive  
+11        positive  
+12        positive  
+13        positive  
+14         neutral  
+
+CELL 18
+Benar: 1701 Salah: 264 Total: 1965
+Macro F1: 0.8085162574003636
+
+
+CELL 18
+            correct  support    recall
+true_label                            
+negative        123      166  0.740964
+neutral         514      674  0.762611
+positive       1064     1125  0.945778
+
+CELL 18
+Pasangan kelas yang paling sering tertukar:
+
+
+CELL 18
+true_label  predicted_label
+neutral     positive           99
+            negative           61
+positive    neutral            58
+negative    neutral            38
+            positive            5
+positive    negative            3
+Name: count, dtype: int64
+
+CELL 18
+                                                 text true_label  \
+1   it looks nice but after two months it did not ...   negative   
+20  the cord is way too long it and it gets tangle...    neutral   
+23  i ve had many headsets over the years and this...   positive   
+41  this is the second mouse have gone through in ...    neutral   
+46  received for christmas in december and it stop...    neutral   
+47  very well made for sound and mic but kind of h...   negative   
+50  great quality for the price rgb is nice and br...    neutral   
+61  truly mediocre mouse yes it lights up in diffe...    neutral   
+82  sound quality is as advertised battery life is...    neutral   
+87  i live in florida and was searching for loud s...   negative   
+
+   predicted_label  correct  
+1          neutral    False  
+20        negative    False  
+23         neutral    False  
+41        positive    False  
+46        negative    False  
+47         neutral    False  
+50        positive    False  
+61        negative    False  
+82        positive    False  
+87         neutral    False  
+
+CELL 18
+Kelas dengan recall terendah: negative . Periksa konteks, ironi, ulasan campuran, label asli dan kemungkinan pemotongan token; penyebab individual perlu dibaca langsung.
+
+
+CELL 20
+BERT | Dataset resmi teks.csv
+Train / Validation / Test: 10546 1965 1965 | Epoch: 3
+Accuracy: 0.8656 Macro F1: 0.8085
+Catatan: skor rating bukan fitur; augmentasi hanya train; test terpisah.
+Tunjukkan sel 7–10 dan grafik kepada asisten; verifikasi lisan tetap dilakukan oleh mahasiswa.
