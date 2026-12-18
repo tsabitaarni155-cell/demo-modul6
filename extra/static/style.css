@@ -8,8 +8,8 @@
   --bg: #FAFAFA;
   --surface: #FFFFFF;
   --text: #141414;
-  --text-secondary: #686868;
-  --border: #E8E8E8;
+  --text-secondary: #5E626E;
+  --border: #E5E7EC;
   --muted-surface: #F3F4F6;
   --charcoal: rgba(45, 46, 50, 0.92);
   --success: #168655;
@@ -480,7 +480,7 @@ select:focus {
   background: #C5C9D3;
   border-radius: var(--radius-pill);
   transform-origin: left center;
-  animation: barGrow 560ms var(--ease-studio) both;
+  animation: barGrow 380ms var(--ease-studio) both;
 }
 
 .prob-fill.top {

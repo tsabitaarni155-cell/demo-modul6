@@ -6,16 +6,17 @@ from components.charts import confusion_matrix_html, training_curves_html
 
 def _select_eval_model(name: str) -> None:
     st.session_state['studio_eval_selected'] = name
+    st.session_state['skip_hero_anim'] = True
 
 
 def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
     st.markdown(
-        '<section class="studio-section" id="evaluation-section">'
+        '<section class="studio-section" id="evaluation-section" aria-labelledby="eval-heading">'
         '<div class="section-head-split">'
         '<div>'
-        '<span class="section-index-tag">02 / TOLOK UKUR HISTORIS</span>'
-        '<h2 class="section-title">Evaluasi model. <span class="muted">Catatan notebook Modul 5.</span></h2>'
-        '<p class="section-sub">Metrik pengujian pada data uji (test set) asli masing-masing eksperimen, terpisah dari hasil inferensi baru.</p>'
+        '<span class="section-index-tag">02 / EVALUASI HISTORIS</span>'
+        '<h2 id="eval-heading" class="section-title">Evaluasi model. <span class="muted">Metrik uji notebook Modul 5.</span></h2>'
+        '<p class="section-sub">Sumber: hasil evaluasi historis data uji asli setiap notebook, terpisah dari prediksi input baru.</p>'
         '</div>'
         '</div>'
         '</section>',
@@ -49,29 +50,33 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
         f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
         f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
         f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
+        f'</div>'
+        f'<div class="eval-meta-strip">'
+        f'<span><strong>{html.escape(selected)}</strong> &middot; {html.escape(rec["task"])}</span>'
+        f'<span>Dataset: {html.escape(rec["dataset"])} &middot; {rec["test_n"]:,} sampel uji</span>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
-    c_cm, c_info = st.columns([1.15, 1], gap='large', vertical_alignment='center')
-    with c_cm:
-        st.markdown(confusion_matrix_html(selected), unsafe_allow_html=True)
-    with c_info:
-        st.markdown(
-            f'<div class="eval-summary-panel">'
-            f'<div class="section-index-tag" style="margin-bottom:6px">{html.escape(rec["task"]).upper()}</div>'
-            f'<h3 class="eval-model-heading">{html.escape(selected)}</h3>'
-            f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
-            f'<div class="eval-spec-list">'
-            f'<div><span>Dataset</span><strong>{html.escape(rec["dataset"])}</strong></div>'
-            f'<div><span>Pembagian Uji</span><strong>{rec["test_n"]:,} sampel</strong></div>'
-            f'</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-        curves = training_curves_html(selected)
-        if curves or rec.get('arch_summary'):
-            with st.expander('Kurva pelatihan & catatan arsitektur'):
-                if curves:
-                    st.markdown(curves, unsafe_allow_html=True)
-                st.caption(rec.get('arch_summary', ''))
+    show_detail = st.toggle(
+        f'Tampilkan matriks kebingungan, kurva, & arsitektur {selected}',
+        key='overview_eval_detail_toggle',
+        value=False,
+        on_change=lambda: st.session_state.__setitem__('skip_hero_anim', True),
+    )
+    if show_detail:
+        c_cm, c_info = st.columns([1.15, 1], gap='large', vertical_alignment='top')
+        with c_cm:
+            st.markdown(confusion_matrix_html(selected), unsafe_allow_html=True)
+        with c_info:
+            st.markdown(
+                f'<div class="eval-summary-panel">'
+                f'<div class="section-index-tag" style="margin-bottom:6px">SUMBER HISTORIS NOTEBOOK</div>'
+                f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
+                f'<p class="eval-arch-note">{html.escape(rec.get("arch_summary", ""))}</p>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            curves = training_curves_html(selected)
+            if curves:
+                st.markdown(curves, unsafe_allow_html=True)

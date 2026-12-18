@@ -1,150 +1,332 @@
 /* =========================================================
-   MOTION DESIGN & MICROINTERACTIONS (ML Studio)
+   SMOOTH LAYERED CHOREOGRAPHY (Transform & Opacity, <= 1.38s)
    ========================================================= */
 
-@keyframes maskLineReveal {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fadeUpSoft {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes menuPanelReveal {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes barGrow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-@keyframes scanSweep {
-  0% {
-    top: 6%;
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
-  85% {
-    opacity: 0.9;
-  }
-  100% {
-    top: 92%;
-    opacity: 0;
-  }
+/* Staggered Hero Copy Reveal (non-blocking, <= 620ms) */
+.hero-copy.hero-animate-once .studio-eyebrow {
+  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+.hero-copy.hero-animate-once .hl-dark {
+  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms 1 both;
+}
+.hero-copy.hero-animate-once .hl-gray {
+  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 130ms 1 both;
+}
+.hero-copy.hero-animate-once .hero-sub {
+  animation: fadeUpSoft 400ms cubic-bezier(0.22, 1, 0.36, 1) 200ms 1 both;
+}
+.hero-copy.hero-animate-once .hero-cta-row {
+  animation: fadeUpSoft 400ms cubic-bezier(0.22, 1, 0.36, 1) 260ms 1 both;
 }
 
-@keyframes tokenPop {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Hero Flow SVG — Full 1.38s Choreographed Intro */
+@keyframes hfChipEnter {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-/* Initial Hero Staggered Masked Reveal */
-.hero-headline .hl-dark {
-  animation: maskLineReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes hfPathDraw {
+  from { stroke-dashoffset: 102; opacity: 0.12; }
+  to { stroke-dashoffset: 0; opacity: 1; }
 }
 
-.hero-headline .hl-gray {
-  animation: maskLineReveal 680ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+@keyframes hfPulseTop {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  18% { opacity: 1; transform: translate(32px, 14px) scale(1); }
+  85% { opacity: 1; transform: translate(118px, 64px) scale(1); }
+  100% { opacity: 0; transform: translate(140px, 72px) scale(0.6); }
 }
 
-.hero-sub {
-  animation: fadeUpSoft 640ms cubic-bezier(0.22, 1, 0.36, 1) 170ms both;
+@keyframes hfPulseMid {
+  0% { opacity: 0; transform: translateX(0) scale(0.7); }
+  18% { opacity: 1; transform: translateX(30px) scale(1); }
+  85% { opacity: 1; transform: translateX(120px) scale(1); }
+  100% { opacity: 0; transform: translateX(143px) scale(0.6); }
 }
 
-.hero-cta-row {
-  animation: fadeUpSoft 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+@keyframes hfPulseBot {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  18% { opacity: 1; transform: translate(32px, -14px) scale(1); }
+  85% { opacity: 1; transform: translate(118px, -64px) scale(1); }
+  100% { opacity: 0; transform: translate(140px, -72px) scale(0.6); }
 }
 
-.studio-wordmark {
-  animation: fadeUpSoft 760ms cubic-bezier(0.22, 1, 0.36, 1) 290ms both;
+@keyframes hfRippleWave {
+  0% { opacity: 0; transform: scale(0.86); }
+  30% { opacity: 0.58; }
+  100% { opacity: 0; transform: scale(1.38); }
 }
 
-/* Section & Page Transition */
-.page-enter {
-  animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes hfNodeBloom {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  55% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
-.studio-section {
-  animation: fadeUpSoft 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes hfOutAppear {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-/* Menu Panel & Staggered Items */
-div.st-key-nav_menu_panel {
-  animation: menuPanelReveal 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes hfBarGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-div.st-key-menu_item_0 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 30ms both; }
-div.st-key-menu_item_1 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both; }
-div.st-key-menu_item_2 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both; }
-div.st-key-menu_item_3 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
-div.st-key-menu_item_4 { animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both; }
+.hero-flow-svg .hf-pulse,
+.hero-flow-svg .hf-ripple {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 
-/* Prediction Output Animations */
+.hero-flow-svg .hf-out-bar {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.hero-visual-stage.hero-animate-once .hf-chip-1 {
+  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-chip-2 {
+  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-chip-3 {
+  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both;
+}
+
+.hero-visual-stage.hero-animate-once .hf-path {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 0;
+  animation: hfPathDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-path-1 { animation-delay: 120ms; }
+.hero-visual-stage.hero-animate-once .hf-path-2 { animation-delay: 190ms; }
+.hero-visual-stage.hero-animate-once .hf-path-3 { animation-delay: 260ms; }
+
+.hero-visual-stage.hero-animate-once .hf-pulse-1 {
+  animation: hfPulseTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 240ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-pulse-2 {
+  animation: hfPulseMid 480ms cubic-bezier(0.22, 1, 0.36, 1) 310ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-pulse-3 {
+  animation: hfPulseBot 480ms cubic-bezier(0.22, 1, 0.36, 1) 380ms 1 both;
+}
+
+.hero-visual-stage.hero-animate-once .hf-hex-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hfNodeBloom 380ms cubic-bezier(0.22, 1, 0.36, 1) 660ms 1 both;
+}
+
+.hero-visual-stage.hero-animate-once .hf-ripple {
+  animation: hfRippleWave 620ms cubic-bezier(0.22, 1, 0.36, 1) 680ms 1 both;
+}
+
+.hero-visual-stage.hero-animate-once .hf-out-1 {
+  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 860ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-out-2 {
+  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 940ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-out-3 {
+  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 1020ms 1 both;
+}
+.hero-visual-stage.hero-animate-once .hf-out-bar {
+  animation: hfBarGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) 980ms 1 both;
+}
+
+/* Rich Event-Driven Hover & Focus Effects on Hero Visual Stage (0% CPU Idle) */
+.hero-visual-stage {
+  border-radius: 20px;
+  outline: none;
+}
+
+.hero-visual-stage .hf-chip,
+.hero-visual-stage .hf-out-row,
+.hero-visual-stage .hf-aura,
+.hero-visual-stage .hf-hex-node,
+.hero-visual-stage .hf-hex-vertices {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-visual-stage:hover .hf-hex-node,
+.hero-visual-stage:focus-visible .hf-hex-node {
+  transform: scale(1.055);
+}
+
+.hero-visual-stage:hover .hf-hex-vertices,
+.hero-visual-stage:focus-visible .hf-hex-vertices {
+  transform: rotate(30deg);
+}
+
+.hero-visual-stage:hover .hf-aura,
+.hero-visual-stage:focus-visible .hf-aura {
+  transform: scale(1.16);
+}
+
+.hero-visual-stage:hover .hf-chip-1,
+.hero-visual-stage:focus-visible .hf-chip-1 { transform: translate(4px, -2px); }
+.hero-visual-stage:hover .hf-chip-2,
+.hero-visual-stage:focus-visible .hf-chip-2 { transform: translateX(5px); }
+.hero-visual-stage:hover .hf-chip-3,
+.hero-visual-stage:focus-visible .hf-chip-3 { transform: translate(4px, 2px); }
+
+.hero-visual-stage:hover .hf-out-1,
+.hero-visual-stage:focus-visible .hf-out-1 { transform: translate(4px, -2px); }
+.hero-visual-stage:hover .hf-out-2,
+.hero-visual-stage:focus-visible .hf-out-2 { transform: translateX(5px); }
+.hero-visual-stage:hover .hf-out-3,
+.hero-visual-stage:focus-visible .hf-out-3 { transform: translate(4px, 2px); }
+
+/* Re-fire one clean signal pulse & ripple when hovering/focusing hero stage */
+.hero-visual-stage:hover .hf-pulse-2,
+.hero-visual-stage:focus-visible .hf-pulse-2 {
+  animation: hfPulseMid 520ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+
+.hero-visual-stage:hover .hf-ripple,
+.hero-visual-stage:focus-visible .hf-ripple {
+  animation: hfRippleWave 640ms cubic-bezier(0.22, 1, 0.36, 1) 240ms 1 both;
+}
+
+/* =========================================================
+   DISTINCT SINGLE-CYCLE MODEL ICON ANIMATIONS (300-400ms)
+   ========================================================= */
+
+/* 01. Image: scan line sweeps viewfinder once */
+@keyframes iconScanOnce {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(13px); }
+}
+
+.hex-image .icon-img-scan {
+  opacity: 0;
+  transform-box: fill-box;
+}
+
+.st-key-dir_row_01:hover .icon-img-scan,
+.st-key-dir_row_01:focus-within .icon-img-scan {
+  animation: iconScanOnce 400ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+/* 02. Text: three lines illuminate sequentially once */
+@keyframes iconLineGlow {
+  0% { opacity: 0.22; transform: translateX(-3px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.hex-text line {
+  transform-box: fill-box;
+}
+
+.st-key-dir_row_02:hover .icon-txt-l1,
+.st-key-dir_row_02:focus-within .icon-txt-l1 {
+  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+.st-key-dir_row_02:hover .icon-txt-l2,
+.st-key-dir_row_02:focus-within .icon-txt-l2 {
+  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
+}
+.st-key-dir_row_02:hover .icon-txt-l3,
+.st-key-dir_row_02:focus-within .icon-txt-l3 {
+  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both;
+}
+
+/* 03. Tabular: two comparison bars rise alternately once */
+@keyframes iconBarRise {
+  0% { transform: scaleY(0.42); }
+  65% { transform: scaleY(1.08); }
+  100% { transform: scaleY(1); }
+}
+
+.hex-tabular .icon-tab-c1,
+.hex-tabular .icon-tab-c2 {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+.st-key-dir_row_03:hover .icon-tab-c1,
+.st-key-dir_row_03:focus-within .icon-tab-c1 {
+  animation: iconBarRise 350ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+.st-key-dir_row_03:hover .icon-tab-c2,
+.st-key-dir_row_03:focus-within .icon-tab-c2 {
+  animation: iconBarRise 350ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both;
+}
+
+/* 04. Digits: grid pixels pulse in sequence once */
+@keyframes iconPixelPulse {
+  0% { opacity: 0.16; transform: scale(0.84); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.hex-digits .icon-px {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.st-key-dir_row_04:hover .icon-px.p1,
+.st-key-dir_row_04:focus-within .icon-px.p1 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
+.st-key-dir_row_04:hover .icon-px.p5,
+.st-key-dir_row_04:focus-within .icon-px.p5 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 60ms 1 both; }
+.st-key-dir_row_04:hover .icon-px.p6,
+.st-key-dir_row_04:focus-within .icon-px.p6 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 115ms 1 both; }
+.st-key-dir_row_04:hover .icon-px.p9,
+.st-key-dir_row_04:focus-within .icon-px.p9 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 165ms 1 both; }
+
+/* Prediction Reveal & Probability Bars (380ms scaleX) */
 .pred-reveal {
-  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUpSoft 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .prob-fill {
-  animation: barGrow 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: barGrow 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.tok-pill {
-  animation: tokenPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Active Inference Scan Indicator (only rendered while inference runs) */
+@keyframes scanStrip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(220%); }
 }
 
-/* Image Scanning Line during Preview / Active State */
-.image-preview-stage.scanning::after {
+.active-scan-bar::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #143DFF, transparent);
-  box-shadow: 0 0 12px rgba(20, 61, 255, 0.55);
-  animation: scanSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  pointer-events: none;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(20, 61, 255, 0.22), transparent);
+  animation: scanStrip 900ms linear infinite;
 }
 
-/* Reduced Motion Support */
+/* Reduced Motion: show final state immediately across all components */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .hero-flow-svg .hf-pulse,
+  .hero-flow-svg .hf-ripple,
+  .hex-image .icon-img-scan {
+    opacity: 0 !important;
   }
 }

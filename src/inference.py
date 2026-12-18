@@ -10,7 +10,6 @@ import subprocess
 import sys
 import threading
 import numpy as np
-import pandas as pd
 from PIL import Image, ImageOps
 
 os.environ.setdefault('CUDA_VISIBLE_DEVICES', '-1')
@@ -54,6 +53,14 @@ def _installed_tf_version() -> str | None:
         except importlib_meta.PackageNotFoundError:
             continue
     return None
+
+
+def _installed_pkg_version(pkg: str) -> str | None:
+    """Read installed package version from dist-info metadata WITHOUT importing heavy ML libraries."""
+    try:
+        return importlib_meta.version(pkg)
+    except importlib_meta.PackageNotFoundError:
+        return None
 
 
 def is_lfs_pointer(path: Path) -> bool:
@@ -127,14 +134,13 @@ def inspect_artifact(kind):
                 if forbidden:
                     errors.append(f'Kolom terlarang ditemukan pada schema tabular: {forbidden}.')
             if 'sklearn' in meta:
-                try:
-                    import sklearn
-                    if meta['sklearn'] != sklearn.__version__:
-                        errors.append(
-                            f"Versi scikit-learn artefak ({meta['sklearn']}) tidak cocok dengan environment ({sklearn.__version__})."
-                        )
-                except ImportError:
+                sk_ver = _installed_pkg_version('scikit-learn')
+                if sk_ver is None:
                     errors.append('Paket scikit-learn belum terinstal.')
+                elif meta['sklearn'] != sk_ver:
+                    errors.append(
+                        f"Versi scikit-learn artefak ({meta['sklearn']}) tidak cocok dengan environment ({sk_ver})."
+                    )
 
     is_ready = (not missing) and (not errors)
     return {
@@ -342,6 +348,8 @@ def load_tabular():
 
 
 def tabular_input(values, meta, prep):
+    import pandas as pd
+
     row = pd.DataFrame([{c: values.get(c, np.nan) for c in meta['columns']}])
     for c in meta['categorical']:
         row[c] = row[c].map(lambda x: x.strip() if isinstance(x, str) else x)

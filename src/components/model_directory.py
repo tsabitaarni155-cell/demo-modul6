@@ -1,23 +1,22 @@
 import html
 import streamlit as st
-from components.icons import load_svg
+from components.icons import hex_model_icon_svg
 from components.navigation import navigate_to
 
 
-def _status_badge(is_ready: bool) -> str:
+def _status_badge(is_ready: bool, ready_label: str = 'Artefak siap', pending_label: str = 'Belum lengkap') -> str:
     cls = 'ready' if is_ready else 'pending'
-    txt = 'Siap digunakan' if is_ready else 'Model belum tersedia'
-    return f'<span class="studio-status {cls}"><span class="s-dot"></span>{txt}</span>'
+    txt = ready_label if is_ready else pending_label
+    return f'<span class="studio-status {cls}"><span class="s-dot" aria-hidden="true"></span>{html.escape(txt)}</span>'
 
 
-def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_uri: str) -> None:
+def render_model_directory(ready_map: dict[str, bool], extra_ready: bool) -> None:
     st.markdown(
-        '<section class="studio-section" id="model-directory">'
-        '<div class="section-head-split">'
+        '<section class="studio-section dir-section-head" id="model-directory" aria-labelledby="dir-heading">'
+        '<div class="dir-head-row">'
         '<div>'
-        '<span class="section-index-tag">01 / DIREKTORI MODEL</span>'
-        '<h2 class="section-title">Pilih model. <span class="muted">Mulai pengujian langsung.</span></h2>'
-        '<p class="section-sub">Pilih salah satu arsitektur di bawah untuk menguji prediksi menggunakan data baru.</p>'
+        '<span class="section-index-tag">01 / MODEL</span>'
+        '<h2 id="dir-heading" class="section-title">Pilih model. <span class="muted">Langsung uji dengan contoh atau data baru.</span></h2>'
         '</div>'
         '</div>'
         '</section>',
@@ -27,88 +26,80 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool, paper_
     items = [
         (
             '01',
-            'Klasifikasi Citra',
+            'image',
+            'Klasifikasi gambar',
             'ResNet101',
-            'Gesture tangan batu, kertas, dan gunting.',
-            load_svg('image_scan'),
-            f'<div class="dir-preview-thumb"><img src="{paper_uri}" alt="Sampel gesture tangan"></div>',
+            'Kenali gestur batu, kertas, atau gunting.',
             ready_map.get('image', False),
+            'Artefak siap',
+            'File belum lengkap',
             'Image',
+            False,
         ),
         (
             '02',
-            'Klasifikasi Sentimen Teks',
+            'text',
+            'Analisis sentimen',
             'BERT',
-            'Analisis sentimen ulasan produk.',
-            load_svg('text_tokens'),
-            '',
+            'Uji sentimen ulasan berbahasa Inggris.',
             ready_map.get('text', False),
+            'Artefak siap',
+            'File belum lengkap',
             'Text',
+            False,
         ),
         (
             '03',
-            'Klasifikasi Data Tabular',
+            'tabular',
+            'Data tabular',
             'TabNet',
-            'Klasifikasi tingkat pendapatan (TL vs Scratch).',
-            load_svg('tabular_grid'),
-            '',
+            'Bandingkan dua model pada data yang sama.',
             ready_map.get('tabular', False),
+            'Artefak siap',
+            'File belum lengkap',
             'Tabular',
+            False,
+        ),
+        (
+            '04',
+            'digits',
+            'Pengenalan angka',
+            'Logistic Regression',
+            'Kenali angka tulisan tangan pada kisi 8 × 8.',
+            extra_ready,
+            'Model siap',
+            'Belum tersedia',
+            'Extra',
+            True,
         ),
     ]
 
-    for num, category, model_name, desc, icon_svg, thumb_html, is_ok, target_page in items:
-        with st.container(key=f'dir_row_{num}'):
-            c_row, c_action = st.columns([5.6, 1], vertical_alignment='center')
-            with c_row:
-                st.markdown(
-                    f'<div class="dir-item-inner">'
-                    f'<span class="dir-num">{html.escape(num)}</span>'
-                    f'<div class="dir-icon">{icon_svg}</div>'
-                    f'<div>'
-                    f'<div class="dir-name">{html.escape(model_name)}</div>'
-                    f'<div class="dir-task">{html.escape(category)}</div>'
-                    f'</div>'
-                    f'<div class="dir-desc-col">{thumb_html}<span class="dir-summary">{html.escape(desc)}</span></div>'
-                    f'<div>{_status_badge(is_ok)}</div>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-            with c_action:
-                with st.container(key=f'dir_open_{num}'):
-                    st.button(
-                        'Buka  ↗',
-                        key=f'btn_dir_open_{num}',
-                        on_click=navigate_to,
-                        args=(target_page,),
-                        width='stretch',
+    with st.container(key='dir_list_shell'):
+        for num, icon_kind, task_name, model_name, desc, is_ok, ok_txt, pend_txt, target_page, is_extra in items:
+            extra_tag = '<span class="dir-extra-tag">Tambahan</span>' if is_extra else ''
+            with st.container(key=f'dir_row_{num}'):
+                c_info, c_action = st.columns([5.2, 1.1], vertical_alignment='center')
+                with c_info:
+                    st.markdown(
+                        f'<div class="dir-item-inner">'
+                        f'<div class="dir-identity">'
+                        f'<div class="dir-hex-icon">{hex_model_icon_svg(icon_kind)}</div>'
+                        f'<div class="dir-titles">'
+                        f'<div class="dir-task-title">{html.escape(task_name)}{extra_tag}</div>'
+                        f'<div class="dir-arch-sub">{html.escape(model_name)}</div>'
+                        f'</div>'
+                        f'</div>'
+                        f'<p class="dir-summary">{html.escape(desc)}</p>'
+                        f'<div class="dir-status-cell">{_status_badge(is_ok, ok_txt, pend_txt)}</div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
                     )
-
-    # Unified Extra Experiment strip underneath
-    with st.container(key='extra_strip_row'):
-        e_left, e_right = st.columns([5.6, 1], vertical_alignment='center')
-        with e_left:
-            digit_icon = load_svg('digit_matrix')
-            st.markdown(
-                f'<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">'
-                f'<div style="display:flex;align-items:center;gap:16px">'
-                f'<div class="dir-icon" style="width:44px;height:44px">{digit_icon}</div>'
-                f'<div>'
-                f'<div style="font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--text)">'
-                f'Eksperimen Tambahan &mdash; Logistic Regression</div>'
-                f'<div style="font-size:13.5px;color:var(--text-secondary)">'
-                f'Pengenalan angka tulisan tangan (8 &times; 8) &middot; Integrasi Flask</div>'
-                f'</div>'
-                f'</div>'
-                f'{_status_badge(extra_ready)}'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-        with e_right:
-            st.button(
-                'Buka  ↗',
-                key='btn_dir_open_extra',
-                on_click=navigate_to,
-                args=('Extra',),
-                width='stretch',
-            )
+                with c_action:
+                    with st.container(key=f'dir_open_{num}'):
+                        st.button(
+                            f'Buka `{task_name}`',
+                            key=f'btn_dir_open_{num}',
+                            on_click=navigate_to,
+                            args=(target_page,),
+                            width='stretch',
+                        )
