@@ -2,6 +2,7 @@ import base64
 import gc
 import hashlib
 import html
+import importlib
 import io
 import json
 import os
@@ -17,6 +18,35 @@ from PIL import Image
 SRC_DIR = Path(__file__).resolve().parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+
+
+def _ensure_fresh_local_modules() -> None:
+    """Reload local UI submodules if their source changed on disk (prevents Streamlit Cloud hot-reload ImportError)."""
+    for mod_name in (
+        'components.icons',
+        'components.charts',
+        'components.navigation',
+        'components.hero',
+        'components.model_directory',
+        'components.evaluation',
+        'components.prediction_result',
+    ):
+        mod = sys.modules.get(mod_name)
+        if mod is None:
+            continue
+        mod_file = getattr(mod, '__file__', None)
+        if not mod_file:
+            continue
+        try:
+            mtime = os.path.getmtime(mod_file)
+        except OSError:
+            continue
+        if getattr(mod, '__mlstudio_mtime__', None) != mtime:
+            importlib.reload(mod)
+            mod.__mlstudio_mtime__ = mtime
+
+
+_ensure_fresh_local_modules()
 
 from inference import (
     ROOT,

@@ -4,10 +4,10 @@ from components.icons import hex_model_icon_svg
 from components.navigation import navigate_to
 
 
-def _status_badge(is_ready: bool, ready_label: str = 'Artefak siap', pending_label: str = 'Belum lengkap') -> str:
+def _status_indicator(is_ready: bool, ready_label: str = 'Artefak siap', pending_label: str = 'Belum lengkap') -> str:
     cls = 'ready' if is_ready else 'pending'
     txt = ready_label if is_ready else pending_label
-    return f'<span class="studio-status {cls}"><span class="s-dot" aria-hidden="true"></span>{html.escape(txt)}</span>'
+    return f'<span class="status-inline {cls}"><span class="s-dot" aria-hidden="true"></span>{html.escape(txt)}</span>'
 
 
 def render_model_directory(ready_map: dict[str, bool], extra_ready: bool) -> None:
@@ -15,7 +15,7 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool) -> Non
         '<section class="studio-section dir-section-head" id="model-directory" aria-labelledby="dir-heading">'
         '<div class="dir-head-row">'
         '<div>'
-        '<span class="section-index-tag">01 / MODEL</span>'
+        '<span class="section-index-tag">01 / DIREKTORI MODEL</span>'
         '<h2 id="dir-heading" class="section-title">Pilih model. <span class="muted">Langsung uji dengan contoh atau data baru.</span></h2>'
         '</div>'
         '</div>'
@@ -78,11 +78,12 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool) -> Non
         for num, icon_kind, task_name, model_name, desc, is_ok, ok_txt, pend_txt, target_page, is_extra in items:
             extra_tag = '<span class="dir-extra-tag">Tambahan</span>' if is_extra else ''
             with st.container(key=f'dir_row_{num}'):
-                c_info, c_action = st.columns([5.2, 1.1], vertical_alignment='center')
+                c_info, c_action = st.columns([5.3, 1.05], vertical_alignment='center')
                 with c_info:
                     st.markdown(
                         f'<div class="dir-item-inner">'
                         f'<div class="dir-identity">'
+                        f'<span class="dir-index" aria-hidden="true">{html.escape(num)}</span>'
                         f'<div class="dir-hex-icon">{hex_model_icon_svg(icon_kind)}</div>'
                         f'<div class="dir-titles">'
                         f'<div class="dir-task-title">{html.escape(task_name)}{extra_tag}</div>'
@@ -90,7 +91,7 @@ def render_model_directory(ready_map: dict[str, bool], extra_ready: bool) -> Non
                         f'</div>'
                         f'</div>'
                         f'<p class="dir-summary">{html.escape(desc)}</p>'
-                        f'<div class="dir-status-cell">{_status_badge(is_ok, ok_txt, pend_txt)}</div>'
+                        f'<div class="dir-status-cell">{_status_indicator(is_ok, ok_txt, pend_txt)}</div>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
