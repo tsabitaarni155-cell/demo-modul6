@@ -357,27 +357,28 @@ def render_model_details_toggle(kind: str, eval_key: str, info: dict) -> None:
     )
     if not show:
         return
-    st.caption('Sumber: metrik pengujian historis dari notebook Modul 5 (terpisah dari prediksi input baru).')
-    st.markdown(
-        f'<div class="eval-kpi-grid">'
-        f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
-        f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
-        f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
-        f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-    c1, c2 = st.columns([1.05, 1.15], gap='large')
-    with c1:
-        st.markdown(confusion_matrix_html(eval_key), unsafe_allow_html=True)
-    with c2:
-        curves = training_curves_html(eval_key)
-        if curves:
-            st.markdown(curves, unsafe_allow_html=True)
-        st.caption(f"Arsitektur: {rec['arch_summary']}")
-    if not info['ready']:
-        missing = ', '.join(info['missing_files']) if info['missing_files'] else '; '.join(info['errors'])
-        st.caption(f"Status artefak: belum lengkap ({missing}). Gunakan `{info['export_notebook']}` untuk mengekspor artefak.")
+    with st.container(key=f'detail_reveal_{kind}'):
+        st.caption('Sumber: metrik pengujian historis dari notebook Modul 5 (terpisah dari prediksi input baru).')
+        st.markdown(
+            f'<div class="eval-kpi-grid">'
+            f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        c1, c2 = st.columns([1.05, 1.15], gap='large')
+        with c1:
+            st.markdown(confusion_matrix_html(eval_key), unsafe_allow_html=True)
+        with c2:
+            curves = training_curves_html(eval_key)
+            if curves:
+                st.markdown(curves, unsafe_allow_html=True)
+            st.caption(f"Arsitektur: {rec['arch_summary']}")
+        if not info['ready']:
+            missing = ', '.join(info['missing_files']) if info['missing_files'] else '; '.join(info['errors'])
+            st.caption(f"Status artefak: belum lengkap ({missing}). Gunakan `{info['export_notebook']}` untuk mengekspor artefak.")
 
 
 def check_flask_online(url: str) -> bool:
@@ -412,9 +413,12 @@ if 'nav_page' not in st.session_state:
     st.session_state['nav_page'] = 'Overview'
 
 active_page = st.session_state['nav_page']
+nav_seq = st.session_state.get('nav_seq', 0)
 extra_joblib_ready = (ROOT / 'extra' / 'digits_model.joblib').is_file()
 
 render_floating_navigation(active_page)
+_page_stage = st.container(key=f'page_stage_{active_page}_{nav_seq}')
+_page_stage.__enter__()
 
 # ---------------------------------------------------------------------------
 # HALAMAN 00 — BERANDA (OVERVIEW)
@@ -846,26 +850,27 @@ elif active_page == 'Tabular':
 
     st.markdown('<div class="ws-section-divider"></div>', unsafe_allow_html=True)
     if st.toggle('Perbandingan evaluasi historis notebook TabNet (6.586 data uji)', key='tab_eval_toggle', value=False):
-        tl_rec = MODEL_EVAL['TabNet TL']
-        sc_rec = MODEL_EVAL['TabNet Scratch']
-        st.caption('Sumber: metrik pengujian historis notebook Modul 5 pada pembagian data uji yang sama.')
-        st.markdown(
-            f'<div class="eval-kpi-grid">'
-            f'<div class="eval-kpi"><small>Akurasi TL</small><strong>{tl_rec["accuracy"]:.2%}</strong></div>'
-            f'<div class="eval-kpi"><small>Akurasi Scratch</small><strong>{sc_rec["accuracy"]:.2%}</strong></div>'
-            f'<div class="eval-kpi"><small>Macro F1 TL</small><strong>{tl_rec["f1"]:.4f}</strong></div>'
-            f'<div class="eval-kpi"><small>Macro F1 Scratch</small><strong>{sc_rec["f1"]:.4f}</strong></div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-        cm_a, cm_b = st.columns(2, gap='medium')
-        with cm_a:
-            st.markdown('<div class="section-index-tag">TABNET TRANSFER LEARNING</div>', unsafe_allow_html=True)
-            st.markdown(confusion_matrix_html('TabNet TL'), unsafe_allow_html=True)
-        with cm_b:
-            st.markdown('<div class="section-index-tag">TABNET FROM SCRATCH</div>', unsafe_allow_html=True)
-            st.markdown(confusion_matrix_html('TabNet Scratch'), unsafe_allow_html=True)
-        st.markdown(training_curves_html('TabNet TL'), unsafe_allow_html=True)
+        with st.container(key='detail_reveal_tabular'):
+            tl_rec = MODEL_EVAL['TabNet TL']
+            sc_rec = MODEL_EVAL['TabNet Scratch']
+            st.caption('Sumber: metrik pengujian historis notebook Modul 5 pada pembagian data uji yang sama.')
+            st.markdown(
+                f'<div class="eval-kpi-grid">'
+                f'<div class="eval-kpi"><small>Akurasi TL</small><strong>{tl_rec["accuracy"]:.2%}</strong></div>'
+                f'<div class="eval-kpi"><small>Akurasi Scratch</small><strong>{sc_rec["accuracy"]:.2%}</strong></div>'
+                f'<div class="eval-kpi"><small>Macro F1 TL</small><strong>{tl_rec["f1"]:.4f}</strong></div>'
+                f'<div class="eval-kpi"><small>Macro F1 Scratch</small><strong>{sc_rec["f1"]:.4f}</strong></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            cm_a, cm_b = st.columns(2, gap='medium')
+            with cm_a:
+                st.markdown('<div class="section-index-tag">TABNET TRANSFER LEARNING</div>', unsafe_allow_html=True)
+                st.markdown(confusion_matrix_html('TabNet TL'), unsafe_allow_html=True)
+            with cm_b:
+                st.markdown('<div class="section-index-tag">TABNET FROM SCRATCH</div>', unsafe_allow_html=True)
+                st.markdown(confusion_matrix_html('TabNet Scratch'), unsafe_allow_html=True)
+            st.markdown(training_curves_html('TabNet TL'), unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1006,16 +1011,18 @@ else:
 
     st.markdown('<div class="ws-section-divider"></div>', unsafe_allow_html=True)
     if st.toggle('Evaluasi historis & matriks kebingungan Digits (360 sampel uji)', key='digits_eval_toggle', value=False):
-        st.caption('Sumber: metrik pengujian historis `extra/metrics.json`.')
-        st.markdown(
-            f'<div class="eval-kpi-grid">'
-            f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{EXTRA_METRICS["accuracy"]:.2%}</strong></div>'
-            f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{EXTRA_METRICS["report"]["macro avg"]["precision"]:.4f}</strong></div>'
-            f'<div class="eval-kpi"><small>Recall Makro</small><strong>{EXTRA_METRICS["report"]["macro avg"]["recall"]:.4f}</strong></div>'
-            f'<div class="eval-kpi"><small>Macro F1</small><strong>{EXTRA_METRICS["macro_f1"]:.4f}</strong></div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-        st.markdown(confusion_matrix_html('Digits (Ekstra)'), unsafe_allow_html=True)
+        with st.container(key='detail_reveal_digits'):
+            st.caption('Sumber: metrik pengujian historis `extra/metrics.json`.')
+            st.markdown(
+                f'<div class="eval-kpi-grid">'
+                f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{EXTRA_METRICS["accuracy"]:.2%}</strong></div>'
+                f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{EXTRA_METRICS["report"]["macro avg"]["precision"]:.4f}</strong></div>'
+                f'<div class="eval-kpi"><small>Recall Makro</small><strong>{EXTRA_METRICS["report"]["macro avg"]["recall"]:.4f}</strong></div>'
+                f'<div class="eval-kpi"><small>Macro F1</small><strong>{EXTRA_METRICS["macro_f1"]:.4f}</strong></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(confusion_matrix_html('Digits (Ekstra)'), unsafe_allow_html=True)
 
+_page_stage.__exit__(None, None, None)
 render_footer()

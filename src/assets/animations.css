@@ -12,9 +12,79 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes pageStageGlide {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes popoverOpacityIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popoverInnerSlide {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes popItemIn {
+  from { opacity: 0; transform: translateX(-5px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes evalSwapIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes barGrow {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
+}
+
+/* Smooth Page Transition on Every Navigation Change (zero replay on same-page interactions) */
+div[class*="st-key-page_stage_"] {
+  animation: pageStageGlide 360ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+  will-change: transform, opacity;
+}
+
+div[class*="st-key-page_stage_"] .ws-page-header {
+  animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) 20ms 1 both;
+}
+
+div[class*="st-key-page_stage_"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {
+  animation: fadeUpSoft 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms 1 both;
+}
+
+div[class*="st-key-page_stage_"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {
+  animation: fadeUpSoft 400ms cubic-bezier(0.22, 1, 0.36, 1) 110ms 1 both;
+}
+
+/* Smooth Menu Popover Entrance — NEVER animate transform on Popper root! */
+[data-testid="stPopoverBody"] {
+  animation: popoverOpacityIn 180ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+[data-testid="stPopoverBody"] > div {
+  transform-origin: top right;
+  animation: popoverInnerSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+}
+
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(1) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 25ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(2) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 50ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(3) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 75ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(4) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 100ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(5) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 125ms 1 both; }
+
+/* Smooth Tab Swap for Evaluation KPIs & Progressive Detail Toggles */
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(1) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(2) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 35ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(3) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(4) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 105ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-meta-strip { animation: evalSwapIn 280ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both; }
+
+div[class*="st-key-detail_reveal_"] {
+  animation: fadeUpSoft 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 
 /* Masked Editorial Hero Headline Reveal (non-blocking) */

@@ -20,7 +20,10 @@ PAGE_LABELS = {
 
 
 def navigate_to(page_key: str) -> None:
+    prev = st.session_state.get('nav_page', 'Overview')
     st.session_state['nav_page'] = page_key
+    if page_key != prev:
+        st.session_state['nav_seq'] = st.session_state.get('nav_seq', 0) + 1
 
 
 def render_floating_navigation(active_page: str) -> None:

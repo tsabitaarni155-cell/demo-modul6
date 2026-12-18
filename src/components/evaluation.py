@@ -43,20 +43,22 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
                 )
 
     rec = model_eval[selected]
+    eval_slug = ''.join(ch if ch.isalnum() else '_' for ch in selected.lower())
 
-    st.markdown(
-        f'<div class="eval-kpi-grid">'
-        f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
-        f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
-        f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
-        f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
-        f'</div>'
-        f'<div class="eval-meta-strip">'
-        f'<span><strong>{html.escape(selected)}</strong> &middot; {html.escape(rec["task"])}</span>'
-        f'<span>Dataset: {html.escape(rec["dataset"])} &middot; {rec["test_n"]:,} sampel uji</span>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+    with st.container(key=f'eval_stage_{eval_slug}'):
+        st.markdown(
+            f'<div class="eval-kpi-grid">'
+            f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
+            f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
+            f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
+            f'</div>'
+            f'<div class="eval-meta-strip">'
+            f'<span><strong>{html.escape(selected)}</strong> &middot; {html.escape(rec["task"])}</span>'
+            f'<span>Dataset: {html.escape(rec["dataset"])} &middot; {rec["test_n"]:,} sampel uji</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
     show_detail = st.toggle(
         f'Tampilkan matriks kebingungan, kurva, & arsitektur {selected}',
@@ -65,18 +67,19 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
         on_change=lambda: st.session_state.__setitem__('skip_hero_anim', True),
     )
     if show_detail:
-        c_cm, c_info = st.columns([1.15, 1], gap='large', vertical_alignment='top')
-        with c_cm:
-            st.markdown(confusion_matrix_html(selected), unsafe_allow_html=True)
-        with c_info:
-            st.markdown(
-                f'<div class="eval-summary-panel">'
-                f'<div class="section-index-tag" style="margin-bottom:6px">SUMBER HISTORIS NOTEBOOK</div>'
-                f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
-                f'<p class="eval-arch-note">{html.escape(rec.get("arch_summary", ""))}</p>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-            curves = training_curves_html(selected)
-            if curves:
-                st.markdown(curves, unsafe_allow_html=True)
+        with st.container(key=f'detail_reveal_overview_{eval_slug}'):
+            c_cm, c_info = st.columns([1.15, 1], gap='large', vertical_alignment='top')
+            with c_cm:
+                st.markdown(confusion_matrix_html(selected), unsafe_allow_html=True)
+            with c_info:
+                st.markdown(
+                    f'<div class="eval-summary-panel">'
+                    f'<div class="section-index-tag" style="margin-bottom:6px">SUMBER HISTORIS NOTEBOOK</div>'
+                    f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
+                    f'<p class="eval-arch-note">{html.escape(rec.get("arch_summary", ""))}</p>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                curves = training_curves_html(selected)
+                if curves:
+                    st.markdown(curves, unsafe_allow_html=True)
