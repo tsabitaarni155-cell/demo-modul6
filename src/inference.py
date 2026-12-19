@@ -175,6 +175,8 @@ def normalize_text(text):
 class _TensorFlowWorkerClient:
     """Persistent subprocess client for ResNet101 inference so TensorFlow never enters the PyTorch process."""
 
+    _is_tf_worker_client = True
+
     def __init__(self, image_dir: Path):
         self._image_dir = image_dir
         self._lock = threading.Lock()
@@ -278,7 +280,9 @@ def predict_image(bundle, image):
     worker, meta = bundle
     size = tuple(meta.get('image_size', (224, 224)))
     batch = image_input(image, target_size=size)
-    if hasattr(worker, 'predict') and isinstance(worker, _TensorFlowWorkerClient):
+    if getattr(worker, '_is_tf_worker_client', False) or (
+        callable(getattr(worker, 'predict', None)) and not callable(worker)
+    ):
         probs = worker.predict(batch)
     else:
         probs = worker(batch, training=False).numpy()[0]
