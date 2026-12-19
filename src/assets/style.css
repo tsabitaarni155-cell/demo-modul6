@@ -1547,6 +1547,17 @@ div[class*="st-key-dir_open_"] .stButton button::after {
   font-size: 13px !important;
 }
 
+.st-key-img_prep_controls {
+  margin-top: 8px;
+}
+
+.st-key-img_prep_controls.st-key-img_prep_controls button {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+}
+
 .image-preview-stage {
   position: relative;
   border-radius: 10px;

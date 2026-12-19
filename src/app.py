@@ -13,7 +13,7 @@ from pathlib import Path
 from time import perf_counter
 
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageOps
 
 SRC_DIR = Path(__file__).resolve().parent
 if str(SRC_DIR) not in sys.path:
@@ -449,14 +449,27 @@ elif active_page == 'Image':
         st.session_state['img_ver'] = 0
     if 'selected_img_sample' not in st.session_state:
         st.session_state['selected_img_sample'] = None
+    if 'img_rot' not in st.session_state:
+        st.session_state['img_rot'] = 0
+    if 'img_last_upload_hash' not in st.session_state:
+        st.session_state['img_last_upload_hash'] = None
 
     def pick_img_sample(name: str) -> None:
+        st.session_state['img_ver'] += 1
         st.session_state['selected_img_sample'] = name
+        st.session_state['img_rot'] = 0
+        st.session_state['img_last_upload_hash'] = None
         st.session_state.pop('image_result', None)
 
     def reset_image_workspace() -> None:
         st.session_state['img_ver'] += 1
         st.session_state['selected_img_sample'] = None
+        st.session_state['img_rot'] = 0
+        st.session_state['img_last_upload_hash'] = None
+        st.session_state.pop('image_result', None)
+
+    def rotate_uploaded_image(delta: int) -> None:
+        st.session_state['img_rot'] = (int(st.session_state.get('img_rot', 0)) + delta) % 360
         st.session_state.pop('image_result', None)
 
     col_left, col_right = st.columns([55, 45], gap='large')
@@ -467,10 +480,11 @@ elif active_page == 'Image':
                 '<div class="field-kicker">SAMPEL DATASET</div>',
                 unsafe_allow_html=True,
             )
+            uploader_key = f'img_uploader_{st.session_state["img_ver"]}'
+            has_pending_upload = st.session_state.get(uploader_key) is not None
             with st.container(key='img_sample_strip'):
                 s_cols = st.columns(3, gap='small')
-                uploaded_placeholder = None
-                active_sample_preview = st.session_state['selected_img_sample']
+                active_sample_preview = None if has_pending_upload else st.session_state['selected_img_sample']
                 for col_s, (s_key, s_label, s_path) in zip(s_cols, IMAGE_SAMPLES):
                     with col_s:
                         if s_path.is_file():
@@ -494,7 +508,7 @@ elif active_page == 'Image':
             uploaded = st.file_uploader(
                 'Atau unggah gambar gestur (PNG, JPG, WEBP)',
                 type=['png', 'jpg', 'jpeg', 'webp'],
-                key=f'img_uploader_{st.session_state["img_ver"]}',
+                key=uploader_key,
             )
 
             img = None
@@ -506,12 +520,70 @@ elif active_page == 'Image':
             if uploaded is not None:
                 try:
                     raw = uploaded.getvalue()
-                    img = Image.open(io.BytesIO(raw))
-                    img.load()
-                    fingerprint = hashlib.sha256(raw).hexdigest()
-                    mime = uploaded.type or 'image/png'
-                    preview_uri = f'data:{mime};base64,' + base64.b64encode(raw).decode()
-                    meta_line = f'{img.width} × {img.height} px · {img.mode} · {len(raw) / 1024:.1f} KB'
+                    raw_hash = hashlib.sha256(raw).hexdigest()
+                    if st.session_state.get('img_last_upload_hash') != raw_hash:
+                        st.session_state['img_last_upload_hash'] = raw_hash
+                        st.session_state['img_rot'] = 0
+                        st.session_state['selected_img_sample'] = None
+                        st.session_state.pop('image_result', None)
+
+                    base_img = Image.open(io.BytesIO(raw))
+                    base_img.load()
+                    orig_mode = base_img.mode
+                    prepared = ImageOps.exif_transpose(base_img).convert('RGB')
+
+                    rot_deg = int(st.session_state.get('img_rot', 0)) % 360
+                    with st.container(key='img_prep_controls'):
+                        rc1, rc2, rc3 = st.columns([1, 1, 1.4], gap='small', vertical_alignment='center')
+                        with rc1:
+                            st.button(
+                                'Putar kiri 90°',
+                                key='img_rot_left',
+                                type='secondary',
+                                on_click=rotate_uploaded_image,
+                                args=(90,),
+                                width='stretch',
+                            )
+                        with rc2:
+                            st.button(
+                                'Putar kanan 90°',
+                                key='img_rot_right',
+                                type='secondary',
+                                on_click=rotate_uploaded_image,
+                                args=(-90,),
+                                width='stretch',
+                            )
+                        with rc3:
+                            pad_square = st.toggle(
+                                'Bingkai persegi putih',
+                                key=f'img_pad_{st.session_state["img_ver"]}_{raw_hash[:8]}',
+                                value=False,
+                            )
+
+                    if rot_deg:
+                        prepared = prepared.rotate(rot_deg, expand=True, fillcolor=(255, 255, 255))
+                    if pad_square and prepared.width != prepared.height:
+                        side = max(prepared.width, prepared.height)
+                        canvas = Image.new('RGB', (side, side), (255, 255, 255))
+                        canvas.paste(prepared, ((side - prepared.width) // 2, (side - prepared.height) // 2))
+                        prepared = canvas
+
+                    img = prepared
+                    fingerprint = f'{raw_hash}:rot={rot_deg}:pad={int(pad_square)}'
+                    if rot_deg or pad_square:
+                        buf = io.BytesIO()
+                        prepared.save(buf, format='PNG')
+                        preview_uri = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+                    else:
+                        mime = uploaded.type or 'image/png'
+                        preview_uri = f'data:{mime};base64,' + base64.b64encode(raw).decode()
+                    prep_tags = []
+                    if rot_deg:
+                        prep_tags.append(f'putar {rot_deg}°')
+                    if pad_square:
+                        prep_tags.append('bingkai persegi')
+                    extra_tag = f' · {", ".join(prep_tags)}' if prep_tags else ''
+                    meta_line = f'{img.width} × {img.height} px · {orig_mode} · {len(raw) / 1024:.1f} KB{extra_tag}'
                 except Exception:
                     st.error('File gambar tidak valid atau rusak.')
                     img = None
@@ -535,6 +607,11 @@ elif active_page == 'Image':
                     f'<div class="meta-caption-row"><span>{html.escape(meta_line)}</span></div>',
                     unsafe_allow_html=True,
                 )
+
+            st.caption(
+                'Dataset latih Modul 5 berisi gestur tangan tegak ke atas pada latar putih polos. '
+                'Untuk foto baru yang horizontal atau bukan persegi, gunakan Putar 90° / Bingkai persegi putih sebelum prediksi.'
+            )
 
             scan_slot = st.empty()
 
@@ -644,6 +721,11 @@ elif active_page == 'Text':
                 unsafe_allow_html=True,
             )
 
+            st.caption(
+                'Model BERT dilatih pada ulasan produk berbahasa Inggris (`teks.csv`); '
+                'ulasan berbahasa Indonesia dapat terbaca netral.'
+            )
+
             b_run, b_clr = st.columns([1.6, 1], gap='small')
             with b_run:
                 do_analyze = st.button(
@@ -720,16 +802,23 @@ elif active_page == 'Tabular':
 
     if available:
         meta = metadata('tabular')
+        preset_names = list(TABULAR_PRESETS.keys())
+
+        def on_tab_preset_change() -> None:
+            st.session_state.pop('tabular_result', None)
+
         ctrl_l, ctrl_r = st.columns([3.5, 1], vertical_alignment='bottom')
         with ctrl_l:
             preset_key = st.selectbox(
                 'Pilih profil sampel data',
-                list(TABULAR_PRESETS.keys()),
+                preset_names,
                 key=f'tab_preset_{st.session_state["tab_ver"]}',
+                on_change=on_tab_preset_change,
             )
         with ctrl_r:
             st.button('Atur ulang', key='tab_top_reset', type='secondary', on_click=reset_tabular_workspace, width='stretch')
 
+        preset_idx = preset_names.index(preset_key)
         preset = TABULAR_PRESETS[preset_key]
         all_cols = list(meta['columns'])
         assigned = set()
@@ -744,7 +833,8 @@ elif active_page == 'Tabular':
             grouped.append(('04', 'Fitur Lainnya', extra_cols))
 
         vals = {}
-        with st.form(f'studio_tab_form_{st.session_state["tab_ver"]}'):
+        form_scope = f'{st.session_state["tab_ver"]}_{preset_idx}'
+        with st.form(f'studio_tab_form_{form_scope}'):
             for g_idx, (g_num, g_title, g_cols) in enumerate(grouped):
                 first_cls = ' first' if g_idx == 0 else ''
                 st.markdown(
@@ -755,6 +845,7 @@ elif active_page == 'Tabular':
                 cols = st.columns(3, gap='medium')
                 for idx, col_name in enumerate(g_cols):
                     friendly = TABULAR_LABELS.get(col_name, col_name)
+                    field_key = f'tab_f_{form_scope}_{col_name}'
                     with cols[idx % 3]:
                         if col_name in meta['numeric']:
                             n_info = meta['numeric'][col_name]
@@ -768,6 +859,7 @@ elif active_page == 'Tabular':
                                     max_value=int(n_info['max']),
                                     value=int(round(clamped)),
                                     step=1,
+                                    key=field_key,
                                 )
                             else:
                                 vals[col_name] = st.number_input(
@@ -775,11 +867,12 @@ elif active_page == 'Tabular':
                                     min_value=float(n_info['min']),
                                     max_value=float(n_info['max']),
                                     value=clamped,
+                                    key=field_key,
                                 )
                         else:
                             opts = meta['categorical'][col_name]
                             opt_idx = opts.index(preset[col_name]) if col_name in preset and preset[col_name] in opts else 0
-                            vals[col_name] = st.selectbox(friendly, opts, index=opt_idx)
+                            vals[col_name] = st.selectbox(friendly, opts, index=opt_idx, key=field_key)
 
             st.write('')
             do_tab = st.form_submit_button('Jalankan prediksi', type='primary', width='stretch')
