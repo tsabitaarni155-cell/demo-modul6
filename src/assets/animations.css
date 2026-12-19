@@ -88,6 +88,7 @@ div[class*="st-key-detail_reveal_"] {
 }
 
 /* Masked Editorial Hero Headline Reveal (non-blocking) */
+.hero-copy.hero-animate-once .chamfer-tag-wrap,
 .hero-copy.hero-animate-once .studio-eyebrow {
   animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
 }
@@ -365,6 +366,96 @@ div[class*="st-key-detail_reveal_"] {
 .st-key-dir_row_04:focus-within .icon-px.p6 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 115ms 1 both; }
 .st-key-dir_row_04:hover .icon-px.p9,
 .st-key-dir_row_04:focus-within .icon-px.p9 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 165ms 1 both; }
+
+/* Identia Hero Real-Asset Preview Stack Reveal (one-shot, non-blocking) */
+.hv-visual-col.hero-animate-once .hv-float-tag.t1 {
+  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
+}
+.hv-visual-col.hero-animate-once .hv-float-tag.t2 {
+  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+.hv-visual-col.hero-animate-once .hv-card-img {
+  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 200ms 1 both;
+}
+.hv-visual-col.hero-animate-once .hv-card-tok {
+  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 290ms 1 both;
+}
+.hv-visual-col.hero-animate-once .hv-card-tab {
+  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 360ms 1 both;
+}
+
+/* Dark Orbital Showcase One-Shot Line Draw on Hover / Entrance */
+@keyframes orbLineDraw {
+  from { stroke-dashoffset: 102; opacity: 0.2; }
+  to { stroke-dashoffset: 0; opacity: 0.78; }
+}
+
+.dark-orbital-svg .orb-line {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 0;
+  animation: orbLineDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
+}
+
+.dark-orbital-svg .orb-node {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dark-showcase-band:hover .dark-orbital-svg .orb-node {
+  transform: scale(1.02);
+}
+
+/* Identia 'Who we serve' Blueprint Strip Hover Choreography (single-cycle, zero loops) */
+@keyframes bpRingPulse {
+  0% { transform: scale(0.95); opacity: 0.72; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bpBarLift {
+  0% { transform: scaleY(0.76); opacity: 0.65; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+.bp-svg .bp-ring-1,
+.bp-svg .bp-ring-2,
+.bp-svg .bp-accent {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bp-svg .bp-bar-1,
+.bp-svg .bp-bar-2,
+.bp-svg .bp-bar-3,
+.bp-svg .bp-bar-4,
+.bp-svg .bp-bar-5 {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.bp-col:hover .bp-ring-1,
+.bp-col:focus-visible .bp-ring-1 {
+  animation: bpRingPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+.bp-col:hover .bp-ring-2,
+.bp-col:focus-visible .bp-ring-2 {
+  animation: bpRingPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
+}
+.bp-col:hover .bp-accent,
+.bp-col:focus-visible .bp-accent {
+  animation: bpRingPulse 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
+}
+.bp-col:hover .bp-bar-1,
+.bp-col:focus-visible .bp-bar-1 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
+.bp-col:hover .bp-bar-2,
+.bp-col:focus-visible .bp-bar-2 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 45ms 1 both; }
+.bp-col:hover .bp-bar-3,
+.bp-col:focus-visible .bp-bar-3 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both; }
+.bp-col:hover .bp-bar-4,
+.bp-col:focus-visible .bp-bar-4 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 135ms 1 both; }
+.bp-col:hover .bp-bar-5,
+.bp-col:focus-visible .bp-bar-5 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both; }
 
 /* Prediction Reveal & Probability Bars (380ms scaleX) */
 .pred-reveal {

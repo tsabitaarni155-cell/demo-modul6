@@ -14,7 +14,7 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
         '<section class="studio-section" id="evaluation-section" aria-labelledby="eval-heading">'
         '<div class="section-head-split">'
         '<div>'
-        '<span class="section-index-tag">02 / EVALUASI HISTORIS</span>'
+        '<div class="chamfer-tag-wrap"><span class="chamfer-tag">02 / EVALUASI HISTORIS</span></div>'
         '<h2 id="eval-heading" class="section-title">Evaluasi model. <span class="muted">Metrik uji notebook Modul 5.</span></h2>'
         '<p class="section-sub">Sumber: hasil evaluasi historis data uji asli setiap notebook, terpisah dari prediksi input baru.</p>'
         '</div>'
