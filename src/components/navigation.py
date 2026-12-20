@@ -4,18 +4,18 @@ from components.icons import ARROW_UP_SVG
 
 MENU_ITEMS = [
     ('01', 'Beranda', 'Ringkasan & daftar model', 'Overview'),
-    ('02', 'Klasifikasi gambar', 'ResNet101', 'Image'),
-    ('03', 'Analisis sentimen', 'BERT', 'Text'),
-    ('04', 'Data tabular', 'TabNet TL & Scratch', 'Tabular'),
-    ('05', 'Pengenalan angka', 'Logistic Regression · Tambahan', 'Extra'),
+    ('02', 'Citra · ResNet101', 'Batu, kertas, gunting', 'Image'),
+    ('03', 'Sentimen teks · BERT', 'Ulasan bahasa Inggris', 'Text'),
+    ('04', 'Data tabular · TabNet', 'Transfer learning & scratch', 'Tabular'),
+    ('05', 'Digits · Tambahan', 'Logistic Regression 8 × 8', 'Extra'),
 ]
 
 PAGE_LABELS = {
     'Overview': 'Beranda',
-    'Image': 'Klasifikasi gambar',
-    'Text': 'Analisis sentimen',
-    'Tabular': 'Data tabular',
-    'Extra': 'Pengenalan angka',
+    'Image': 'Citra · ResNet101',
+    'Text': 'Sentimen teks · BERT',
+    'Tabular': 'Data tabular · TabNet',
+    'Extra': 'Digits · Tambahan',
 }
 
 
@@ -28,10 +28,10 @@ def navigate_to(page_key: str) -> None:
 
 def render_floating_navigation(active_page: str) -> None:
     with st.container(key='ml_top_nav'):
-        col_left, col_mid, col_right = st.columns([1.4, 2.2, 1.4], vertical_alignment='center')
+        col_left, col_mid, col_right = st.columns([1.35, 2.3, 1.35], vertical_alignment='center')
         with col_left:
             st.button(
-                'ML STUDIO',
+                'ML Studio',
                 key='nav_brand_btn',
                 on_click=navigate_to,
                 args=('Overview',),
@@ -49,7 +49,7 @@ def render_floating_navigation(active_page: str) -> None:
             else:
                 current_label = PAGE_LABELS.get(active_page, active_page)
                 with st.container(key='nav_sub_links'):
-                    c_h, c_sep = st.columns([1, 1.8], vertical_alignment='center')
+                    c_h, c_sep = st.columns([1, 2.2], vertical_alignment='center')
                     with c_h:
                         st.button(
                             'Beranda',
@@ -72,11 +72,11 @@ def render_floating_navigation(active_page: str) -> None:
                 with st.container(key='nav_menu_popover'):
                     with st.popover('Menu'):
                         st.markdown(
-                            '<div class="pop-head">NAVIGASI HALAMAN</div>',
+                            '<div class="pop-head">AKSES CEPAT EKSPERIMEN</div>',
                             unsafe_allow_html=True,
                         )
                         with st.container(key='nav_pop_items'):
-                            for idx, (num, title, sub, page_key) in enumerate(MENU_ITEMS):
+                            for idx, (num, title, _sub, page_key) in enumerate(MENU_ITEMS):
                                 is_current = active_page == page_key
                                 st.button(
                                     f'{num} · {title}',
@@ -90,12 +90,12 @@ def render_floating_navigation(active_page: str) -> None:
 
 def render_footer() -> None:
     st.markdown(
-        f'<footer class="studio-footer">'
-        f'<div class="footer-brand">'
-        f'<strong>ML Studio</strong>'
-        f'<span>Praktikum Machine Learning — Modul 06 &nbsp;&middot;&nbsp; Informatika UMM</span>'
-        f'</div>'
-        f'<a href="#top-anchor" class="back-to-top">Kembali ke atas {ARROW_UP_SVG}</a>'
-        f'</footer>',
+        '<div class="studio-footer-shell">'
+        '<div class="studio-footer-meta">'
+        '<div class="sf-brand">ML Studio <span class="sf-sep">/</span> Lab Assignment Modul 06</div>'
+        '<div class="sf-sub">Informatika Universitas Muhammadiyah Malang &middot; Inferensi aktual terpisah dari evaluasi historis</div>'
+        '</div>'
+        f'<a class="top-link" href="#top-anchor">Kembali ke atas {ARROW_UP_SVG}</a>'
+        '</div>',
         unsafe_allow_html=True,
     )

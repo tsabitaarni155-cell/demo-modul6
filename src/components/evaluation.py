@@ -1,7 +1,7 @@
 import html
 from pathlib import Path
 import streamlit as st
-from components.charts import confusion_matrix_html, training_curves_html
+from components.charts import confusion_matrix_html, evaluation_table_html, training_curves_html
 
 
 def _select_eval_model(name: str) -> None:
@@ -10,13 +10,17 @@ def _select_eval_model(name: str) -> None:
 
 
 def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
+    _ = root_dir
     st.markdown(
         '<section class="studio-section" id="evaluation-section" aria-labelledby="eval-heading">'
         '<div class="section-head-split">'
         '<div>'
-        '<div class="chamfer-tag-wrap"><span class="chamfer-tag">02 / EVALUASI HISTORIS</span></div>'
-        '<h2 id="eval-heading" class="section-title">Evaluasi model. <span class="muted">Metrik uji notebook Modul 5.</span></h2>'
-        '<p class="section-sub">Sumber: hasil evaluasi historis data uji asli setiap notebook, terpisah dari prediksi input baru.</p>'
+        '<span class="section-index-tag">02 &nbsp;/&nbsp; EVALUASI HISTORIS</span>'
+        '<h2 id="eval-heading" class="section-title">Baca hasil tiap eksperimen.</h2>'
+        '<p class="section-sub">'
+        'Metrik uji historis dari notebook Modul 5 dan <code>extra/metrics.json</code>, '
+        'terpisah dari prediksi langsung. Jangan membandingkan akurasi antar eksperimen dengan dataset berbeda.'
+        '</p>'
         '</div>'
         '</div>'
         '</section>',
@@ -44,6 +48,7 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
 
     rec = model_eval[selected]
     eval_slug = ''.join(ch if ch.isalnum() else '_' for ch in selected.lower())
+    source_tag = 'extra/metrics.json (held-out test Digits)' if selected == 'Digits (Ekstra)' else 'Notebook evaluasi Modul 5'
 
     with st.container(key=f'eval_stage_{eval_slug}'):
         st.markdown(
@@ -55,13 +60,27 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
             f'</div>'
             f'<div class="eval-meta-strip">'
             f'<span><strong>{html.escape(selected)}</strong> &middot; {html.escape(rec["task"])}</span>'
-            f'<span>Dataset: {html.escape(rec["dataset"])} &middot; {rec["test_n"]:,} sampel uji</span>'
+            f'<span>Dataset: {html.escape(rec["dataset"])} &middot; {rec["test_n"]:,} sampel uji &middot; {html.escape(source_tag)}</span>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
+    if selected in ('TabNet TL', 'TabNet Scratch') and 'TabNet TL' in model_eval and 'TabNet Scratch' in model_eval:
+        tl = model_eval['TabNet TL']
+        sc = model_eval['TabNet Scratch']
+        st.markdown(
+            '<div class="same-split-compare">'
+            '<span class="ssc-label">Perbandingan pada dataset &amp; split identik (6.586 sampel uji Adult Income)</span>'
+            f'<span class="ssc-vals">'
+            f'TabNet TL: Akurasi <strong>{tl["accuracy"]:.2%}</strong> (Macro F1 {tl["f1"]:.4f}) &nbsp;&middot;&nbsp; '
+            f'TabNet Scratch: Akurasi <strong>{sc["accuracy"]:.2%}</strong> (Macro F1 {sc["f1"]:.4f})'
+            f'</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+
     show_detail = st.toggle(
-        f'Tampilkan matriks kebingungan, kurva, & arsitektur {selected}',
+        f'Tampilkan matriks kebingungan, kurva, & tabel data {selected}',
         key='overview_eval_detail_toggle',
         value=False,
         on_change=lambda: st.session_state.__setitem__('skip_hero_anim', True),
@@ -74,7 +93,7 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
             with c_info:
                 st.markdown(
                     f'<div class="eval-summary-panel">'
-                    f'<div class="section-index-tag" style="margin-bottom:6px">SUMBER HISTORIS NOTEBOOK</div>'
+                    f'<div class="section-index-tag" style="margin-bottom:6px">{html.escape(source_tag.upper())}</div>'
                     f'<p class="eval-model-desc">{html.escape(rec["note"])}</p>'
                     f'<p class="eval-arch-note">{html.escape(rec.get("arch_summary", ""))}</p>'
                     f'</div>',
@@ -83,3 +102,4 @@ def render_evaluation_section(model_eval: dict, root_dir: Path) -> None:
                 curves = training_curves_html(selected)
                 if curves:
                     st.markdown(curves, unsafe_allow_html=True)
+            st.markdown(evaluation_table_html(selected), unsafe_allow_html=True)

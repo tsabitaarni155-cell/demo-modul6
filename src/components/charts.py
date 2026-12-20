@@ -81,7 +81,7 @@ TRAINING_CURVES = {
 
 
 def confusion_matrix_html(model_key: str) -> str:
-    """Render matriks konfusi modern dengan angka evaluasi asli notebook Modul 5."""
+    """Render matriks kebingungan bernuansa terakota dengan angka evaluasi asli notebook Modul 5 / extra."""
     data = CONFUSION_MATRICES[model_key]
     labels = data['labels']
     matrix = data['matrix']
@@ -102,22 +102,22 @@ def confusion_matrix_html(model_key: str) -> str:
             ratio = val / row_sum
             is_diag = r_idx == c_idx
             if is_diag and ratio >= 0.45:
-                alpha = 0.72 + 0.28 * ratio
-                bg = f'rgba(20, 61, 255, {alpha:.3f})'
-                fg = '#FFFFFF'
-                sub_fg = 'rgba(255, 255, 255, 0.8)'
-                border = 'rgba(20, 61, 255, 0.9)'
+                alpha = 0.78 + 0.22 * ratio
+                bg = f'rgba(153, 62, 40, {alpha:.3f})'
+                fg = '#FFFCF7'
+                sub_fg = 'rgba(255, 252, 247, 0.84)'
+                border = 'rgba(153, 62, 40, 0.92)'
             elif val > 0:
-                alpha = min(0.32, 0.07 + ratio * 0.42)
-                bg = f'rgba(20, 61, 255, {alpha:.3f})'
-                fg = '#141414'
-                sub_fg = '#525866'
-                border = 'rgba(20, 61, 255, 0.18)'
+                alpha = min(0.42, 0.14 + ratio * 0.45)
+                bg = f'rgba(216, 137, 100, {alpha:.3f})'
+                fg = '#271912'
+                sub_fg = '#624B40'
+                border = 'rgba(153, 62, 40, 0.25)'
             else:
-                bg = '#F6F7F9'
-                fg = '#9EA3AE'
+                bg = '#F6EFE6'
+                fg = '#9B877A'
                 sub_fg = 'transparent'
-                border = '#ECEEF2'
+                border = '#E6D8CA'
 
             if compact:
                 cells_html.append(
@@ -145,7 +145,7 @@ def confusion_matrix_html(model_key: str) -> str:
     return (
         f'<div class="cm-studio-card {"is-compact" if compact else ""}">'
         f'<div class="cm-card-top">'
-        f'<span class="cm-tag">MATRIKS KONFUSI</span>'
+        f'<span class="cm-tag">MATRIKS KEBINGUNGAN</span>'
         f'<span class="cm-meta">N = {total:,} SAMPEL UJI</span>'
         f'</div>'
         f'<div class="cm-pred-caption">Kelas terprediksi &rarr;</div>'
@@ -184,14 +184,14 @@ def _svg_line_panel(epochs: list[int], train_vals: list[float], val_vals: list[f
         yv = v_min + frac * (v_max - v_min)
         y = pad_t + (1.0 - frac) * ph
         lbl = f'{yv * 100:.0f}%' if is_pct else f'{yv:.2f}'
-        grids.append(f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" stroke="#ECEEF2" stroke-width="1"/>')
-        grids.append(f'<text x="{pad_l - 7}" y="{y + 3.5:.1f}" text-anchor="end" font-size="10" fill="#8C8F96" font-family="IBM Plex Mono,monospace">{lbl}</text>')
+        grids.append(f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" stroke="#E6D8CA" stroke-width="1"/>')
+        grids.append(f'<text x="{pad_l - 7}" y="{y + 3.5:.1f}" text-anchor="end" font-size="10" fill="#624B40" font-family="IBM Plex Mono,monospace">{lbl}</text>')
 
     x_labels = []
     for i, ep in enumerate(epochs):
         if len(epochs) <= 6 or i in (0, len(epochs) // 2, len(epochs) - 1):
             x, _ = xy(i, v_min)
-            x_labels.append(f'<text x="{x:.1f}" y="{h - 8}" text-anchor="middle" font-size="10" fill="#8C8F96" font-family="IBM Plex Mono,monospace">E{ep}</text>')
+            x_labels.append(f'<text x="{x:.1f}" y="{h - 8}" text-anchor="middle" font-size="10" fill="#624B40" font-family="IBM Plex Mono,monospace">E{ep}</text>')
 
     tr_pts = ' '.join(f'{xy(i, v)[0]:.1f},{xy(i, v)[1]:.1f}' for i, v in enumerate(train_vals))
     va_pts = ' '.join(f'{xy(i, v)[0]:.1f},{xy(i, v)[1]:.1f}' for i, v in enumerate(val_vals))
@@ -199,19 +199,19 @@ def _svg_line_panel(epochs: list[int], train_vals: list[float], val_vals: list[f
     dots = []
     for i, v in enumerate(val_vals):
         cx, cy = xy(i, v)
-        dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3" fill="#143DFF"/>')
+        dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.1" fill="#993E28"/>')
     for i, v in enumerate(train_vals):
         cx, cy = xy(i, v)
-        dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.4" fill="#141414"/>')
+        dots.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.4" fill="#271912"/>')
 
     return (
         f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="{html.escape(title)}">'
-        f'<text x="{pad_l}" y="16" font-size="12" font-weight="700" fill="#141414" font-family="Manrope,sans-serif">{html.escape(title)}</text>'
-        f'<circle cx="{w - 134}" cy="12" r="3.5" fill="#141414"/><text x="{w - 126}" y="15.5" font-size="10" fill="#686868" font-family="IBM Plex Mono,monospace">Latih</text>'
-        f'<circle cx="{w - 74}" cy="12" r="3.5" fill="#143DFF"/><text x="{w - 66}" y="15.5" font-size="10" fill="#143DFF" font-family="IBM Plex Mono,monospace">Validasi</text>'
+        f'<text x="{pad_l}" y="16" font-size="12" font-weight="600" fill="#271912" font-family="Inter,sans-serif">{html.escape(title)}</text>'
+        f'<circle cx="{w - 134}" cy="12" r="3.5" fill="#271912"/><text x="{w - 126}" y="15.5" font-size="10" fill="#624B40" font-family="IBM Plex Mono,monospace">Latih</text>'
+        f'<circle cx="{w - 74}" cy="12" r="3.5" fill="#993E28"/><text x="{w - 66}" y="15.5" font-size="10" fill="#993E28" font-family="IBM Plex Mono,monospace">Validasi</text>'
         f'{"".join(grids)}{"".join(x_labels)}'
-        f'<polyline fill="none" stroke="#141414" stroke-width="1.8" stroke-dasharray="3 3" points="{tr_pts}"/>'
-        f'<polyline fill="none" stroke="#143DFF" stroke-width="2.2" points="{va_pts}"/>'
+        f'<polyline fill="none" stroke="#271912" stroke-width="1.8" stroke-dasharray="3 3" points="{tr_pts}"/>'
+        f'<polyline fill="none" stroke="#993E28" stroke-width="2.2" points="{va_pts}"/>'
         f'{"".join(dots)}'
         f'</svg>'
     )
@@ -229,3 +229,51 @@ def training_curves_html(model_key: str) -> str:
         f'<div class="studio-curve-card">{loss_svg}</div>'
         f'</div>'
     )
+
+
+def evaluation_table_html(model_key: str) -> str:
+    """Tabel data alternatif yang mudah diakses untuk kurva pelatihan atau ringkasan matriks per kelas."""
+    parts = []
+    if model_key in TRAINING_CURVES:
+        c = TRAINING_CURVES[model_key]
+        rows = ''.join(
+            f'<tr>'
+            f'<td>Epoch {ep}</td>'
+            f'<td>{ta:.4f}</td><td>{va:.4f}</td>'
+            f'<td>{tl:.4f}</td><td>{vl:.4f}</td>'
+            f'</tr>'
+            for ep, ta, va, tl, vl in zip(
+                c['epochs'], c['train_acc'], c['val_acc'], c['train_loss'], c['val_loss']
+            )
+        )
+        parts.append(
+            '<div class="alt-table-wrap">'
+            '<div class="alt-table-title">Tabel alternatif kurva pelatihan (nilai asli notebook)</div>'
+            '<table class="studio-alt-table">'
+            '<thead><tr><th>Tahap</th><th>Akurasi Latih</th><th>Akurasi Validasi</th><th>Loss Latih</th><th>Loss Validasi</th></tr></thead>'
+            f'<tbody>{rows}</tbody>'
+            '</table>'
+            '</div>'
+        )
+    if model_key in CONFUSION_MATRICES:
+        cm = CONFUSION_MATRICES[model_key]
+        labels = cm['labels']
+        matrix = cm['matrix']
+        cls_rows = []
+        for idx, lbl in enumerate(labels):
+            support = sum(matrix[idx])
+            correct = matrix[idx][idx]
+            recall = correct / support if support else 0.0
+            cls_rows.append(
+                f'<tr><td>{html.escape(lbl)}</td><td>{correct:,}</td><td>{support:,}</td><td>{recall:.2%}</td></tr>'
+            )
+        parts.append(
+            '<div class="alt-table-wrap">'
+            '<div class="alt-table-title">Ringkasan per kelas (matriks kebingungan)</div>'
+            '<table class="studio-alt-table">'
+            '<thead><tr><th>Kelas Aktual</th><th>Benar</th><th>Total Sampel</th><th>Recall Kelas</th></tr></thead>'
+            f'<tbody>{"".join(cls_rows)}</tbody>'
+            '</table>'
+            '</div>'
+        )
+    return ''.join(parts)

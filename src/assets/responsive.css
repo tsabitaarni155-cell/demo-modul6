@@ -1,100 +1,115 @@
 /* =========================================================
-   RESPONSIVE BREAKPOINTS (1920 -> 1366 -> 768 -> 390)
+   RESPONSIVE BREAKPOINTS (1920 · 1440 · 1366 · 768 · 390 · 360)
    ========================================================= */
 
-@media (max-width: 1120px) {
-  .hv-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-  .dk-cap-grid {
-    grid-template-columns: 1fr;
-  }
-  .dir-item-inner {
-    grid-template-columns: minmax(200px, 1.1fr) minmax(0, 1.2fr) auto;
-    gap: 14px;
+@media (max-width: 1040px) {
+  .tc-hero-copy {
+    background: linear-gradient(90deg, #F5DCC0 34%, rgba(245, 220, 192, 0.0) 64%);
   }
   .eval-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bp-strip-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bp-col:nth-child(2n) {
-    border-right: none;
-  }
-  .bp-col:nth-child(1),
-  .bp-col:nth-child(2) {
-    border-bottom: 1px solid var(--border);
+  .studio-curves-grid {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 800px) {
   .block-container {
-    padding: 12px 16px 48px !important;
+    padding: 8px 12px 44px !important;
   }
 
-  /* Keep top nav single-row on mobile so Menu popover aligns cleanly with ML STUDIO */
+  /* Single-row mobile navbar: 4-tile ML Studio brand + Menu only */
+  .st-key-ml_top_nav.st-key-ml_top_nav {
+    padding: 4px 8px 4px 10px;
+    margin-bottom: 12px;
+  }
+
   .st-key-ml_top_nav [data-testid="stHorizontalBlock"] {
     flex-direction: row !important;
     flex-wrap: nowrap !important;
     justify-content: space-between !important;
     align-items: center !important;
   }
+
   .st-key-ml_top_nav [data-testid="stColumn"]:nth-child(2) {
     display: none !important;
   }
+
   .st-key-ml_top_nav [data-testid="stColumn"]:nth-child(1),
   .st-key-ml_top_nav [data-testid="stColumn"]:nth-child(3) {
     width: auto !important;
     min-width: 0 !important;
     flex: 0 0 auto !important;
   }
+
   .st-key-ml_top_nav [data-testid="stColumn"]:nth-child(3) {
     margin-left: auto !important;
   }
 
-  /* Hero mobile: prioritize text & CTA */
-  .hero-voronoi-stage {
-    padding: 20px 16px 18px;
-    border-radius: 16px;
-  }
-  .hv-card-split {
-    grid-template-columns: 1fr;
-  }
-  .dark-showcase-band {
-    padding: 24px 16px 22px;
-    border-radius: 16px;
-    margin-top: 26px;
-  }
-  .dk-orbital-wrap {
-    margin: 10px 0 18px;
+  /* Mobile Hero: headline & buttons ABOVE ceramic sculpture so 4 symbols never clip */
+  .tc-hero-stage {
+    flex-direction: column;
+    min-height: 0;
+    border-radius: 18px;
   }
 
-  /* Directory rows stack description below name, touch-friendly Open button */
+  .tc-hero-copy {
+    background: none;
+    padding: 28px 20px 14px;
+  }
+
+  .br-desktop {
+    display: none;
+  }
+
+  .tc-hero-photo {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 68vw;
+    min-height: 230px;
+    max-height: 360px;
+    background-size: cover;
+    background-position: right center;
+  }
+
+  .hero-headline {
+    font-size: clamp(32px, 8.4vw, 48px) !important;
+  }
+
+  /* Mobile Dark Directory: no sticky pin, clean full-width action buttons */
+  .st-key-dir_dark_band {
+    padding: 36px 18px;
+    border-radius: 18px;
+    margin-bottom: 36px;
+  }
+
+  .tc-dark-title .apricot-mark {
+    white-space: nowrap;
+  }
+
   div[class*="st-key-dir_row_"] {
-    min-height: auto;
-    padding: 16px 12px;
+    padding: 16px 8px;
   }
-  .dir-item-inner {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .dir-status-cell {
-    justify-content: flex-start;
-  }
+
   div[class*="st-key-dir_open_"] {
     justify-content: flex-start;
+    margin-top: 8px;
   }
+
   div[class*="st-key-dir_open_"] .stButton button[kind="secondary"]:not(:disabled) {
     width: 100% !important;
-    background: var(--surface) !important;
-    border-color: #D8DCE5 !important;
   }
-  div[class*="st-key-dir_open_"] .stButton button p {
-    opacity: 1 !important;
-    transform: none !important;
-    color: var(--text) !important;
+
+  .tc-preview-sticky {
+    position: static;
+    margin-top: 12px;
+  }
+
+  .tc-preview-stage {
+    min-height: 300px;
+    padding: 22px 20px;
   }
 
   .ws-page-header {
@@ -102,15 +117,14 @@
     align-items: flex-start;
     gap: 10px;
   }
+
   .prob-row {
-    grid-template-columns: 82px 1fr 54px;
+    grid-template-columns: 88px 1fr 56px;
     gap: 8px;
   }
-  .studio-curves-grid {
-    grid-template-columns: 1fr;
-  }
-  .st-key-eval_pill_bar.st-key-eval_pill_bar {
-    border-radius: 16px;
+
+  .studio-footer-shell {
+    padding: 22px 18px;
   }
 }
 
@@ -119,20 +133,13 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
-  .bp-strip-grid {
-    grid-template-columns: 1fr;
-  }
-  .bp-col {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-  .bp-col:last-child {
-    border-bottom: none;
-  }
+
   .eval-kpi {
-    padding: 14px;
+    padding: 13px 14px;
   }
-  .st-key-nav_brand_btn.st-key-nav_brand_btn.st-key-nav_brand_btn button {
-    padding: 0 10px 0 42px !important;
+
+  .cta-btn {
+    padding: 0 16px;
+    font-size: 14.5px;
   }
 }

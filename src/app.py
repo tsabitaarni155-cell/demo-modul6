@@ -60,7 +60,7 @@ from inference import (
     predict_text,
     tokenize_text,
 )
-from components.charts import confusion_matrix_html, training_curves_html
+from components.charts import confusion_matrix_html, evaluation_table_html, training_curves_html
 from components.evaluation import render_evaluation_section
 from components.hero import render_hero
 from components.icons import hex_model_icon_svg
@@ -350,35 +350,34 @@ def run_inference(state_key: str, fingerprint: str, trigger: bool, fn, scan_plac
 def render_model_details_toggle(kind: str, eval_key: str, info: dict) -> None:
     rec = MODEL_EVAL[eval_key]
     st.markdown('<div class="ws-section-divider"></div>', unsafe_allow_html=True)
-    show = st.toggle(
-        f'Evaluasi historis & arsitektur {eval_key} (notebook Modul 5)',
-        key=f'detail_toggle_{kind}',
-        value=False,
-    )
-    if not show:
-        return
-    with st.container(key=f'detail_reveal_{kind}'):
-        st.caption('Sumber: metrik pengujian historis dari notebook Modul 5 (terpisah dari prediksi input baru).')
-        st.markdown(
-            f'<div class="eval-kpi-grid">'
-            f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
-            f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
-            f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
-            f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-        c1, c2 = st.columns([1.05, 1.15], gap='large')
-        with c1:
-            st.markdown(confusion_matrix_html(eval_key), unsafe_allow_html=True)
-        with c2:
-            curves = training_curves_html(eval_key)
-            if curves:
-                st.markdown(curves, unsafe_allow_html=True)
-            st.caption(f"Arsitektur: {rec['arch_summary']}")
-        if not info['ready']:
-            missing = ', '.join(info['missing_files']) if info['missing_files'] else '; '.join(info['errors'])
-            st.caption(f"Status artefak: belum lengkap ({missing}). Gunakan `{info['export_notebook']}` untuk mengekspor artefak.")
+    with st.expander(f'Detail dataset, prapemrosesan, & evaluasi historis {eval_key}', expanded=False):
+        with st.container(key=f'detail_reveal_{kind}'):
+            st.caption('Sumber: metrik pengujian historis dari notebook Modul 5 (terpisah dari prediksi input baru).')
+            st.markdown(
+                f'<div class="eval-kpi-grid">'
+                f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{rec["accuracy"]:.2%}</strong></div>'
+                f'<div class="eval-kpi"><small>Presisi Makro</small><strong>{rec["precision"]:.4f}</strong></div>'
+                f'<div class="eval-kpi"><small>Recall Makro</small><strong>{rec["recall"]:.4f}</strong></div>'
+                f'<div class="eval-kpi"><small>Macro F1</small><strong>{rec["f1"]:.4f}</strong></div>'
+                f'</div>'
+                f'<div class="eval-meta-strip">'
+                f'<span><strong>Dataset:</strong> {html.escape(rec["dataset"])} ({rec["test_n"]:,} sampel uji)</span>'
+                f'<span><strong>Pipeline:</strong> {html.escape(rec["arch_summary"])}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            c1, c2 = st.columns([1.05, 1.15], gap='large')
+            with c1:
+                st.markdown(confusion_matrix_html(eval_key), unsafe_allow_html=True)
+            with c2:
+                curves = training_curves_html(eval_key)
+                if curves:
+                    st.markdown(curves, unsafe_allow_html=True)
+                st.caption(rec['note'])
+            st.markdown(evaluation_table_html(eval_key), unsafe_allow_html=True)
+            if not info['ready']:
+                missing = ', '.join(info['missing_files']) if info['missing_files'] else '; '.join(info['errors'])
+                st.caption(f"Status artefak: belum lengkap ({missing}). Gunakan `{info['export_notebook']}` untuk mengekspor artefak.")
 
 
 def check_flask_online(url: str) -> bool:
@@ -472,7 +471,7 @@ elif active_page == 'Image':
         st.session_state['img_rot'] = (int(st.session_state.get('img_rot', 0)) + delta) % 360
         st.session_state.pop('image_result', None)
 
-    col_left, col_right = st.columns([55, 45], gap='large')
+    col_left, col_right = st.columns([45, 55], gap='large')
 
     with col_left:
         with st.container(border=True):
@@ -618,7 +617,7 @@ elif active_page == 'Image':
             b_pred, b_rst = st.columns([1.6, 1], gap='small')
             with b_pred:
                 do_predict = st.button(
-                    'Prediksi',
+                    'Klasifikasikan gambar',
                     key='img_predict_btn',
                     type='primary',
                     disabled=(not available or img is None),
@@ -650,7 +649,7 @@ elif active_page == 'Image':
                 render_prediction_panel(res[1], res[2], dl_key='prediksi_resnet101')
         else:
             sub_msg = (
-                'Pilih sampel atau unggah gambar.'
+                'Unggah foto gestur batu, kertas, atau gunting atau pilih sampel dataset, lalu klik Klasifikasikan gambar.'
                 if available
                 else 'Artefak ResNet101 belum lengkap. Pratinjau sampel tetap tersedia.'
             )
@@ -685,7 +684,7 @@ elif active_page == 'Text':
         st.session_state['txt_body'] = ''
         st.session_state.pop('text_result', None)
 
-    col_left, col_right = st.columns([55, 45], gap='large')
+    col_left, col_right = st.columns([45, 55], gap='large')
 
     with col_left:
         with st.container(border=True):
@@ -704,11 +703,11 @@ elif active_page == 'Text':
                     )
 
             user_text = st.text_area(
-                'Teks ulasan produk (bahasa Inggris)',
+                'Tulis ulasan dalam bahasa Inggris',
                 key='txt_body',
                 height=180,
                 max_chars=5000,
-                placeholder='Masukkan atau pilih contoh ulasan berbahasa Inggris...',
+                placeholder='Contoh: This product is amazing and the build quality is solid...',
             )
             chars = len(user_text)
             words = len(user_text.split()) if user_text.strip() else 0
@@ -716,14 +715,14 @@ elif active_page == 'Text':
                 f'<div class="meta-caption-row">'
                 f'<span>{chars} / 5.000 karakter</span>'
                 f'<span>{words} kata</span>'
-                f'<span>Maks. 128 token</span>'
+                f'<span>Batas tokenizer: maks. 128 token WordPiece</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
             st.caption(
                 'Model BERT dilatih pada ulasan produk berbahasa Inggris (`teks.csv`); '
-                'ulasan berbahasa Indonesia dapat terbaca netral.'
+                'jumlah token WordPiece berbeda dari jumlah karakter.'
             )
 
             b_run, b_clr = st.columns([1.6, 1], gap='small')
@@ -888,16 +887,16 @@ elif active_page == 'Tabular':
             sc_top = max(sc_probs.items(), key=lambda x: x[1])[0] if sc_probs else ''
             same = tl_top == sc_top
 
-            dot_color = '#168655' if same else '#A15C00'
+            dot_color = '#2D6E4E' if same else '#993E28'
             summary_txt = (
-                f'Kedua model memprediksi kelas sama ({tl_top})'
+                f'Kedua model memprediksi kelas yang sama ({tl_top}) pada profil ini.'
                 if same
-                else f'Prediksi berbeda: Transfer Learning ({tl_top}) vs From Scratch ({sc_top})'
+                else f'Kedua model menghasilkan kelas berbeda: Transfer Learning ({tl_top}) dan From Scratch ({sc_top}).'
             )
             st.markdown(
                 f'<div class="agreement-pill">'
                 f'<span style="width:8px;height:8px;border-radius:50%;background:{dot_color};display:inline-block" aria-hidden="true"></span>'
-                f'<span>{html.escape(summary_txt)} &nbsp;&middot;&nbsp; {elapsed * 1000:.1f} ms</span>'
+                f'<span>{html.escape(summary_txt)} &nbsp;&middot;&nbsp; Durasi aktual: {elapsed * 1000:.1f} ms</span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -914,7 +913,7 @@ elif active_page == 'Tabular':
                         tl_probs,
                         None,
                         dl_key='tabnet_transfer_learning',
-                        tone='blue',
+                        tone='clay',
                         fixed_class_order=['<=50K', '>50K'],
                     )
             with col_sc:
@@ -931,22 +930,25 @@ elif active_page == 'Tabular':
                         tone='charcoal',
                         fixed_class_order=['<=50K', '>50K'],
                     )
-            st.caption('Catatan: confidence lebih tinggi pada satu baris input tidak otomatis berarti model tersebut lebih akurat secara umum.')
+            st.caption(
+                'Tujuan simulasi akademik: perbandingan dua model Adult Income (atribut ras & gender dikecualikan), '
+                'bukan keputusan pendapatan individual. Probabilitas lebih tinggi pada satu baris tidak otomatis berarti akurasi lebih tinggi secara umum.'
+            )
         else:
             render_empty_state(
                 'tabular_grid',
                 'Belum ada perbandingan',
-                'Pilih profil sampel atau ubah fitur, lalu klik Jalankan prediksi.',
+                'Pilih profil sampel atau ubah fitur, lalu klik Jalankan prediksi untuk membandingkan kedua TabNet.',
             )
     else:
         render_empty_state('tabular_grid', 'Artefak TabNet belum lengkap', 'Ekspor artefak tabular Modul 5 untuk mengaktifkan pengujian.')
 
     st.markdown('<div class="ws-section-divider"></div>', unsafe_allow_html=True)
-    if st.toggle('Perbandingan evaluasi historis notebook TabNet (6.586 data uji)', key='tab_eval_toggle', value=False):
+    with st.expander('Detail dataset, prapemrosesan, & perbandingan evaluasi historis TabNet (6.586 data uji)', expanded=False):
         with st.container(key='detail_reveal_tabular'):
             tl_rec = MODEL_EVAL['TabNet TL']
             sc_rec = MODEL_EVAL['TabNet Scratch']
-            st.caption('Sumber: metrik pengujian historis notebook Modul 5 pada pembagian data uji yang sama.')
+            st.caption('Sumber: metrik pengujian historis notebook Modul 5 pada pembagian data uji yang sama (atribut ras dan gender dikecualikan; imputer, OneHotEncoder, dan StandardScaler berasal dari data latih).')
             st.markdown(
                 f'<div class="eval-kpi-grid">'
                 f'<div class="eval-kpi"><small>Akurasi TL</small><strong>{tl_rec["accuracy"]:.2%}</strong></div>'
@@ -964,6 +966,7 @@ elif active_page == 'Tabular':
                 st.markdown('<div class="section-index-tag">TABNET FROM SCRATCH</div>', unsafe_allow_html=True)
                 st.markdown(confusion_matrix_html('TabNet Scratch'), unsafe_allow_html=True)
             st.markdown(training_curves_html('TabNet TL'), unsafe_allow_html=True)
+            st.markdown(evaluation_table_html('TabNet TL'), unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1014,7 +1017,7 @@ else:
 
     sample_options = [f'Sampel #{i + 1} — Angka {s["label"]}' for i, s in enumerate(EXTRA_SAMPLES)] + ['Kanvas kustom']
 
-    col_left, col_right = st.columns([55, 45], gap='large')
+    col_left, col_right = st.columns([45, 55], gap='large')
 
     with col_left:
         with st.container(border=True):
@@ -1063,18 +1066,24 @@ else:
             with b_c:
                 st.button('Bersihkan', key='digit_clear_btn', type='secondary', on_click=clear_digits, width='stretch')
 
-            if flask_online:
+            is_local_flask_url = ('127.0.0.1' in FLASK_URL) or ('localhost' in FLASK_URL)
+            is_cloud_runtime = bool(os.environ.get('STREAMLIT_SHARING_MODE') or os.environ.get('STREAMLIT_CLOUD'))
+            if flask_online and not (is_cloud_runtime and is_local_flask_url):
                 st.link_button('Buka halaman Flask terpisah  ↗', FLASK_URL, width='stretch')
+                st.caption(f'Jalur inferensi aktif: Server Flask ({FLASK_URL}).')
+            elif flask_online:
+                st.caption('Jalur inferensi aktif: Server Flask internal.')
             elif extra_joblib_ready:
-                st.caption(f'Server Flask pada `{FLASK_URL}` tidak tersedia. Inferensi memakai model lokal `extra/digits_model.joblib`.')
+                st.caption('Server Flask tidak aktif. Jalur inferensi aktif: fallback lokal `extra/digits_model.joblib`.')
             else:
-                st.caption('Server Flask tidak tersedia dan file `extra/digits_model.joblib` belum dimuat.')
+                st.caption('Tombol dinonaktifkan: server Flask tidak aktif dan file `extra/digits_model.joblib` tidak ditemukan.')
 
     with col_right:
         def _predict_digits():
             if flask_online:
                 try:
                     resp = call_flask_predict(FLASK_URL, st.session_state['digit_pixels'])
+                    st.session_state['digit_last_route'] = 'Server Flask'
                     return {f'Angka {k}': float(v) for k, v in resp['probabilities'].items()}
                 except Exception:
                     if not extra_joblib_ready:
@@ -1084,6 +1093,7 @@ else:
                 sys.path.insert(0, extra_dir)
             from predict import predict as local_digit_predict
             resp = local_digit_predict(st.session_state['digit_pixels'])
+            st.session_state['digit_last_route'] = 'Fallback lokal (extra/digits_model.joblib)'
             return {f'Angka {k}': float(v) for k, v in resp['probabilities'].items()}
 
         fp_digits = json.dumps(st.session_state['digit_pixels'])
@@ -1094,18 +1104,20 @@ else:
         )
         if res is not None:
             with st.container(border=True):
-                render_prediction_panel(res[1], res[2], dl_key='prediksi_digits_logreg', tone='blue')
+                route_lbl = st.session_state.get('digit_last_route', 'Fallback lokal')
+                st.caption(f'Dilayani melalui: {route_lbl}')
+                render_prediction_panel(res[1], res[2], dl_key='prediksi_digits_logreg', tone='clay')
         else:
             render_empty_state(
                 'digit_matrix',
                 'Belum ada prediksi',
-                'Pilih sampel atau nyalakan piksel pada kisi 8 × 8.',
+                'Pilih sampel uji Digits atau nyalakan piksel pada kisi 8 × 8, lalu klik Prediksi Angka.',
             )
 
     st.markdown('<div class="ws-section-divider"></div>', unsafe_allow_html=True)
-    if st.toggle('Evaluasi historis & matriks kebingungan Digits (360 sampel uji)', key='digits_eval_toggle', value=False):
+    with st.expander('Detail dataset, evaluasi historis, & matriks kebingungan Digits (360 sampel uji)', expanded=False):
         with st.container(key='detail_reveal_digits'):
-            st.caption('Sumber: metrik pengujian historis `extra/metrics.json`.')
+            st.caption('Sumber: metrik pengujian historis `extra/metrics.json` (pipeline StandardScaler + LogisticRegression).')
             st.markdown(
                 f'<div class="eval-kpi-grid">'
                 f'<div class="eval-kpi"><small>Akurasi Uji</small><strong>{EXTRA_METRICS["accuracy"]:.2%}</strong></div>'
@@ -1116,6 +1128,7 @@ else:
                 unsafe_allow_html=True,
             )
             st.markdown(confusion_matrix_html('Digits (Ekstra)'), unsafe_allow_html=True)
+            st.markdown(evaluation_table_html('Digits (Ekstra)'), unsafe_allow_html=True)
 
 _page_stage.__exit__(None, None, None)
 render_footer()

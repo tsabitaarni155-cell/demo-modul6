@@ -1,5 +1,6 @@
 /* =========================================================
-   SWISS EDITORIAL CHOREOGRAPHY (Transform & Opacity, <= 1.38s)
+   TERRACOTTA CAFE EDITORIAL MOTION CHOREOGRAPHY
+   GPU-composited transform & opacity · Zero permanent decorative loops
    ========================================================= */
 
 @keyframes maskSlideUp {
@@ -8,8 +9,18 @@
 }
 
 @keyframes fadeUpSoft {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes heroZoomIn {
+  from { transform: scale(1.025); }
+  to { transform: scale(1); }
+}
+
+@keyframes apricotWipe {
+  from { background-size: 0% 100%; color: #F8F3EA; }
+  to { background-size: 100% 100%; color: #271912; }
 }
 
 @keyframes pageStageGlide {
@@ -17,6 +28,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* CRITICAL: NEVER animate transform on Popper root [data-testid="stPopoverBody"]! */
 @keyframes popoverOpacityIn {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -42,25 +54,52 @@
   to { transform: scaleX(1); }
 }
 
-/* Smooth Page Transition on Every Navigation Change (zero replay on same-page interactions) */
+@keyframes scanStrip {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(220%); }
+}
+
+/* Smooth page transition only when navigating to another page */
 div[class*="st-key-page_stage_"] {
-  animation: pageStageGlide 360ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
-  will-change: transform, opacity;
+  animation: pageStageGlide 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 
-div[class*="st-key-page_stage_"] .ws-page-header {
-  animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) 20ms 1 both;
+/* Hero first-load reveal (580ms headline with 70ms stagger + 850ms ceramic photo scale) */
+.tc-hero-copy.hero-animate-once .tc-eyebrow {
+  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
 }
 
-div[class*="st-key-page_stage_"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(1) {
-  animation: fadeUpSoft 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms 1 both;
+.tc-hero-copy.hero-animate-once .hl-line-1 {
+  animation: maskSlideUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 40ms 1 both;
 }
 
-div[class*="st-key-page_stage_"] > div > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {
-  animation: fadeUpSoft 400ms cubic-bezier(0.22, 1, 0.36, 1) 110ms 1 both;
+.tc-hero-copy.hero-animate-once .hl-line-2 {
+  animation: maskSlideUp 580ms cubic-bezier(0.22, 1, 0.36, 1) 110ms 1 both;
 }
 
-/* Smooth Menu Popover Entrance — NEVER animate transform on Popper root! */
+.tc-hero-copy.hero-animate-once .hero-sub {
+  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
+}
+
+.tc-hero-copy.hero-animate-once .hero-cta-row {
+  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 240ms 1 both;
+}
+
+.tc-hero-photo.hero-animate-once {
+  animation: heroZoomIn 850ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
+}
+
+/* Dark directory: apricot highlight wipe (420ms) + staggered rows (350ms, 55ms stagger) */
+.tc-dark-title .apricot-mark {
+  animation: apricotWipe 420ms cubic-bezier(0.22, 1, 0.36, 1) 160ms 1 both;
+}
+
+.st-key-dir_row_01 { animation: fadeUpSoft 350ms cubic-bezier(0.22, 1, 0.36, 1) 40ms 1 both; }
+.st-key-dir_row_02 { animation: fadeUpSoft 350ms cubic-bezier(0.22, 1, 0.36, 1) 95ms 1 both; }
+.st-key-dir_row_03 { animation: fadeUpSoft 350ms cubic-bezier(0.22, 1, 0.36, 1) 150ms 1 both; }
+.st-key-dir_row_04 { animation: fadeUpSoft 350ms cubic-bezier(0.22, 1, 0.36, 1) 205ms 1 both; }
+
+/* Popover entrance (root opacity only so Popper translate3d stays exact!) */
 [data-testid="stPopoverBody"] {
   animation: popoverOpacityIn 180ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
@@ -70,405 +109,26 @@ div[class*="st-key-page_stage_"] > div > [data-testid="stHorizontalBlock"] > [da
   animation: popoverInnerSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
 }
 
-.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(1) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 25ms 1 both; }
-.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(2) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 50ms 1 both; }
-.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(3) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 75ms 1 both; }
-.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(4) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 100ms 1 both; }
-.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(5) { animation: popItemIn 200ms cubic-bezier(0.22, 1, 0.36, 1) 125ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(1) { animation: popItemIn 190ms cubic-bezier(0.22, 1, 0.36, 1) 25ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(2) { animation: popItemIn 190ms cubic-bezier(0.22, 1, 0.36, 1) 50ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(3) { animation: popItemIn 190ms cubic-bezier(0.22, 1, 0.36, 1) 75ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(4) { animation: popItemIn 190ms cubic-bezier(0.22, 1, 0.36, 1) 100ms 1 both; }
+.st-key-nav_pop_items [data-testid="stElementContainer"]:nth-child(5) { animation: popItemIn 190ms cubic-bezier(0.22, 1, 0.36, 1) 125ms 1 both; }
 
-/* Smooth Tab Swap for Evaluation KPIs & Progressive Detail Toggles */
-div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(1) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
-div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(2) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 35ms 1 both; }
-div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(3) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both; }
-div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(4) { animation: evalSwapIn 260ms cubic-bezier(0.22, 1, 0.36, 1) 105ms 1 both; }
-div[class*="st-key-eval_stage_"] .eval-meta-strip { animation: evalSwapIn 280ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both; }
+/* Evaluation KPI & Detail Reveal */
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(1) { animation: evalSwapIn 240ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(2) { animation: evalSwapIn 240ms cubic-bezier(0.22, 1, 0.36, 1) 35ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(3) { animation: evalSwapIn 240ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both; }
+div[class*="st-key-eval_stage_"] .eval-kpi:nth-child(4) { animation: evalSwapIn 240ms cubic-bezier(0.22, 1, 0.36, 1) 105ms 1 both; }
+div[class*="st-key-detail_reveal_"] { animation: fadeUpSoft 280ms cubic-bezier(0.22, 1, 0.36, 1) 1 both; }
 
-div[class*="st-key-detail_reveal_"] {
-  animation: fadeUpSoft 320ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
-}
-
-/* Masked Editorial Hero Headline Reveal (non-blocking) */
-.hero-copy.hero-animate-once .chamfer-tag-wrap,
-.hero-copy.hero-animate-once .studio-eyebrow {
-  animation: fadeUpSoft 340ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-.hero-copy.hero-animate-once .hl-dark {
-  animation: maskSlideUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 40ms 1 both;
-}
-.hero-copy.hero-animate-once .hl-gray {
-  animation: maskSlideUp 560ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
-}
-.hero-copy.hero-animate-once .hero-sub {
-  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 210ms 1 both;
-}
-.hero-copy.hero-animate-once .hero-cta-row {
-  animation: fadeUpSoft 420ms cubic-bezier(0.22, 1, 0.36, 1) 270ms 1 both;
-}
-
-/* Subtle staggered row entrance (never blocks clicks) */
-.st-key-dir_row_01 { animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms 1 both; }
-.st-key-dir_row_02 { animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both; }
-.st-key-dir_row_03 { animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both; }
-.st-key-dir_row_04 { animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 190ms 1 both; }
-
-/* Hero Blueprint SVG — Full 1.38s Choreographed Intro */
-@keyframes hfChipEnter {
-  from { opacity: 0; transform: translateX(-14px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes hfPathDraw {
-  from { stroke-dashoffset: 102; opacity: 0.12; }
-  to { stroke-dashoffset: 0; opacity: 1; }
-}
-
-@keyframes hfPulseTop {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
-  18% { opacity: 1; transform: translate(30px, 14px) scale(1); }
-  85% { opacity: 1; transform: translate(110px, 64px) scale(1); }
-  100% { opacity: 0; transform: translate(132px, 72px) scale(0.6); }
-}
-
-@keyframes hfPulseMid {
-  0% { opacity: 0; transform: translateX(0) scale(0.7); }
-  18% { opacity: 1; transform: translateX(28px) scale(1); }
-  85% { opacity: 1; transform: translateX(112px) scale(1); }
-  100% { opacity: 0; transform: translateX(134px) scale(0.6); }
-}
-
-@keyframes hfPulseBot {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
-  18% { opacity: 1; transform: translate(30px, -14px) scale(1); }
-  85% { opacity: 1; transform: translate(110px, -64px) scale(1); }
-  100% { opacity: 0; transform: translate(132px, -72px) scale(0.6); }
-}
-
-@keyframes hfRippleWave {
-  0% { opacity: 0; transform: scale(0.86); }
-  30% { opacity: 0.56; }
-  100% { opacity: 0; transform: scale(1.36); }
-}
-
-@keyframes hfNodeBloom {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  55% { transform: scale(1.06); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes hfOutAppear {
-  from { opacity: 0; transform: translateX(-10px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes hfBarGrow {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
-.hero-flow-svg .hf-pulse,
-.hero-flow-svg .hf-ripple {
-  opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.hero-flow-svg .hf-out-bar {
-  transform-box: fill-box;
-  transform-origin: left center;
-}
-
-.hero-visual-stage.hero-animate-once .hf-chip-1 {
-  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-chip-2 {
-  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-chip-3 {
-  animation: hfChipEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both;
-}
-
-.hero-visual-stage.hero-animate-once .hf-path {
-  stroke-dasharray: 102;
-  stroke-dashoffset: 0;
-  animation: hfPathDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-path-1 { animation-delay: 120ms; }
-.hero-visual-stage.hero-animate-once .hf-path-2 { animation-delay: 190ms; }
-.hero-visual-stage.hero-animate-once .hf-path-3 { animation-delay: 260ms; }
-
-.hero-visual-stage.hero-animate-once .hf-pulse-1 {
-  animation: hfPulseTop 480ms cubic-bezier(0.22, 1, 0.36, 1) 240ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-pulse-2 {
-  animation: hfPulseMid 480ms cubic-bezier(0.22, 1, 0.36, 1) 310ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-pulse-3 {
-  animation: hfPulseBot 480ms cubic-bezier(0.22, 1, 0.36, 1) 380ms 1 both;
-}
-
-.hero-visual-stage.hero-animate-once .hf-hex-node {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hfNodeBloom 380ms cubic-bezier(0.22, 1, 0.36, 1) 660ms 1 both;
-}
-
-.hero-visual-stage.hero-animate-once .hf-ripple {
-  animation: hfRippleWave 620ms cubic-bezier(0.22, 1, 0.36, 1) 680ms 1 both;
-}
-
-.hero-visual-stage.hero-animate-once .hf-out-1 {
-  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 860ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-out-2 {
-  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 940ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-out-3 {
-  animation: hfOutAppear 340ms cubic-bezier(0.22, 1, 0.36, 1) 1020ms 1 both;
-}
-.hero-visual-stage.hero-animate-once .hf-out-bar {
-  animation: hfBarGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) 980ms 1 both;
-}
-
-/* Interactive Hover & Focus Response on Hero Blueprint (0% CPU Idle) */
-.hero-visual-stage {
-  border-radius: 12px;
-  outline: none;
-}
-
-.hero-visual-stage .hf-chip,
-.hero-visual-stage .hf-out-row,
-.hero-visual-stage .hf-aura,
-.hero-visual-stage .hf-hex-node,
-.hero-visual-stage .hf-hex-vertices {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.hero-visual-stage:hover .hf-hex-node,
-.hero-visual-stage:focus-visible .hf-hex-node {
-  transform: scale(1.05);
-}
-
-.hero-visual-stage:hover .hf-hex-vertices,
-.hero-visual-stage:focus-visible .hf-hex-vertices {
-  transform: rotate(30deg);
-}
-
-.hero-visual-stage:hover .hf-aura,
-.hero-visual-stage:focus-visible .hf-aura {
-  transform: scale(1.15);
-}
-
-.hero-visual-stage:hover .hf-chip-1,
-.hero-visual-stage:focus-visible .hf-chip-1 { transform: translate(4px, -2px); }
-.hero-visual-stage:hover .hf-chip-2,
-.hero-visual-stage:focus-visible .hf-chip-2 { transform: translateX(5px); }
-.hero-visual-stage:hover .hf-chip-3,
-.hero-visual-stage:focus-visible .hf-chip-3 { transform: translate(4px, 2px); }
-
-.hero-visual-stage:hover .hf-out-1,
-.hero-visual-stage:focus-visible .hf-out-1 { transform: translate(4px, -2px); }
-.hero-visual-stage:hover .hf-out-2,
-.hero-visual-stage:focus-visible .hf-out-2 { transform: translateX(5px); }
-.hero-visual-stage:hover .hf-out-3,
-.hero-visual-stage:focus-visible .hf-out-3 { transform: translate(4px, 2px); }
-
-.hero-visual-stage:hover .hf-pulse-2,
-.hero-visual-stage:focus-visible .hf-pulse-2 {
-  animation: hfPulseMid 520ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-
-.hero-visual-stage:hover .hf-ripple,
-.hero-visual-stage:focus-visible .hf-ripple {
-  animation: hfRippleWave 620ms cubic-bezier(0.22, 1, 0.36, 1) 240ms 1 both;
-}
-
-/* =========================================================
-   DISTINCT SINGLE-CYCLE MODEL ICON ANIMATIONS (300-400ms)
-   ========================================================= */
-@keyframes iconScanOnce {
-  0% { opacity: 0; transform: translateY(0); }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(13px); }
-}
-
-.hex-image .icon-img-scan {
-  opacity: 0;
-  transform-box: fill-box;
-}
-
-.st-key-dir_row_01:hover .icon-img-scan,
-.st-key-dir_row_01:focus-within .icon-img-scan {
-  animation: iconScanOnce 400ms cubic-bezier(0.22, 1, 0.36, 1) 1 both;
-}
-
-@keyframes iconLineGlow {
-  0% { opacity: 0.22; transform: translateX(-3px); }
-  100% { opacity: 1; transform: translateX(0); }
-}
-
-.hex-text line {
-  transform-box: fill-box;
-}
-
-.st-key-dir_row_02:hover .icon-txt-l1,
-.st-key-dir_row_02:focus-within .icon-txt-l1 {
-  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-.st-key-dir_row_02:hover .icon-txt-l2,
-.st-key-dir_row_02:focus-within .icon-txt-l2 {
-  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
-}
-.st-key-dir_row_02:hover .icon-txt-l3,
-.st-key-dir_row_02:focus-within .icon-txt-l3 {
-  animation: iconLineGlow 280ms cubic-bezier(0.22, 1, 0.36, 1) 140ms 1 both;
-}
-
-@keyframes iconBarRise {
-  0% { transform: scaleY(0.42); }
-  65% { transform: scaleY(1.08); }
-  100% { transform: scaleY(1); }
-}
-
-.hex-tabular .icon-tab-c1,
-.hex-tabular .icon-tab-c2 {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-}
-
-.st-key-dir_row_03:hover .icon-tab-c1,
-.st-key-dir_row_03:focus-within .icon-tab-c1 {
-  animation: iconBarRise 350ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-.st-key-dir_row_03:hover .icon-tab-c2,
-.st-key-dir_row_03:focus-within .icon-tab-c2 {
-  animation: iconBarRise 350ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both;
-}
-
-@keyframes iconPixelPulse {
-  0% { opacity: 0.16; transform: scale(0.84); }
-  60% { opacity: 1; transform: scale(1.08); }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-.hex-digits .icon-px {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.st-key-dir_row_04:hover .icon-px.p1,
-.st-key-dir_row_04:focus-within .icon-px.p1 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
-.st-key-dir_row_04:hover .icon-px.p5,
-.st-key-dir_row_04:focus-within .icon-px.p5 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 60ms 1 both; }
-.st-key-dir_row_04:hover .icon-px.p6,
-.st-key-dir_row_04:focus-within .icon-px.p6 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 115ms 1 both; }
-.st-key-dir_row_04:hover .icon-px.p9,
-.st-key-dir_row_04:focus-within .icon-px.p9 { animation: iconPixelPulse 290ms cubic-bezier(0.22, 1, 0.36, 1) 165ms 1 both; }
-
-/* Identia Hero Real-Asset Preview Stack Reveal (one-shot, non-blocking) */
-.hv-visual-col.hero-animate-once .hv-float-tag.t1 {
-  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
-}
-.hv-visual-col.hero-animate-once .hv-float-tag.t2 {
-  animation: fadeUpSoft 360ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both;
-}
-.hv-visual-col.hero-animate-once .hv-card-img {
-  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 200ms 1 both;
-}
-.hv-visual-col.hero-animate-once .hv-card-tok {
-  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 290ms 1 both;
-}
-.hv-visual-col.hero-animate-once .hv-card-tab {
-  animation: fadeUpSoft 460ms cubic-bezier(0.22, 1, 0.36, 1) 360ms 1 both;
-}
-
-/* Dark Orbital Showcase One-Shot Line Draw on Hover / Entrance */
-@keyframes orbLineDraw {
-  from { stroke-dashoffset: 102; opacity: 0.2; }
-  to { stroke-dashoffset: 0; opacity: 0.78; }
-}
-
-.dark-orbital-svg .orb-line {
-  stroke-dasharray: 102;
-  stroke-dashoffset: 0;
-  animation: orbLineDraw 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
-}
-
-.dark-orbital-svg .orb-node {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.dark-showcase-band:hover .dark-orbital-svg .orb-node {
-  transform: scale(1.02);
-}
-
-/* Identia 'Who we serve' Blueprint Strip Hover Choreography (single-cycle, zero loops) */
-@keyframes bpRingPulse {
-  0% { transform: scale(0.95); opacity: 0.72; }
-  60% { transform: scale(1.03); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-@keyframes bpBarLift {
-  0% { transform: scaleY(0.76); opacity: 0.65; }
-  100% { transform: scaleY(1); opacity: 1; }
-}
-
-.bp-svg .bp-ring-1,
-.bp-svg .bp-ring-2,
-.bp-svg .bp-accent {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.bp-svg .bp-bar-1,
-.bp-svg .bp-bar-2,
-.bp-svg .bp-bar-3,
-.bp-svg .bp-bar-4,
-.bp-svg .bp-bar-5 {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-}
-
-.bp-col:hover .bp-ring-1,
-.bp-col:focus-visible .bp-ring-1 {
-  animation: bpRingPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both;
-}
-.bp-col:hover .bp-ring-2,
-.bp-col:focus-visible .bp-ring-2 {
-  animation: bpRingPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) 70ms 1 both;
-}
-.bp-col:hover .bp-accent,
-.bp-col:focus-visible .bp-accent {
-  animation: bpRingPulse 360ms cubic-bezier(0.22, 1, 0.36, 1) 120ms 1 both;
-}
-.bp-col:hover .bp-bar-1,
-.bp-col:focus-visible .bp-bar-1 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 0ms 1 both; }
-.bp-col:hover .bp-bar-2,
-.bp-col:focus-visible .bp-bar-2 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 45ms 1 both; }
-.bp-col:hover .bp-bar-3,
-.bp-col:focus-visible .bp-bar-3 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 90ms 1 both; }
-.bp-col:hover .bp-bar-4,
-.bp-col:focus-visible .bp-bar-4 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 135ms 1 both; }
-.bp-col:hover .bp-bar-5,
-.bp-col:focus-visible .bp-bar-5 { animation: bpBarLift 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms 1 both; }
-
-/* Prediction Reveal & Probability Bars (380ms scaleX) */
+/* Live prediction reveal & probability bars (only when prediction runs) */
 .pred-reveal {
-  animation: fadeUpSoft 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUpSoft 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .prob-fill {
-  animation: barGrow 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes scanStrip {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(220%); }
+  animation: barGrow 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .active-scan-bar::after {
@@ -476,7 +136,7 @@ div[class*="st-key-detail_reveal_"] {
   position: absolute;
   inset: 0 auto 0 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(20, 61, 255, 0.22), transparent);
+  background: linear-gradient(90deg, transparent, rgba(153, 62, 40, 0.24), transparent);
   animation: scanStrip 900ms linear infinite;
 }
 
@@ -488,9 +148,8 @@ div[class*="st-key-detail_reveal_"] {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .hero-flow-svg .hf-pulse,
-  .hero-flow-svg .hf-ripple,
-  .hex-image .icon-img-scan {
-    opacity: 0 !important;
+  .tc-dark-title .apricot-mark {
+    background-size: 100% 100% !important;
+    color: #271912 !important;
   }
 }

@@ -10,30 +10,24 @@
   <div class="container">
     <nav class="floating-nav" aria-label="Navigasi studio">
       <a class="brand-pill" href="{{ streamlit_url }}">
-        <span class="brand-badge">
-          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M7.5 21.5V10.5L12.2 16.5L17 10.5V21.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M21 10.5V21.5H25" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span>ML STUDIO</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="10.2" height="10.2" rx="2.6" fill="#993E28"/>
+          <rect x="13.3" y="0.5" width="10.2" height="10.2" rx="2.6" fill="#D88964"/>
+          <rect x="0.5" y="13.3" width="10.2" height="10.2" rx="2.6" fill="#CB7554"/>
+          <rect x="13.3" y="13.3" width="10.2" height="10.2" rx="2.6" fill="#AD5838"/>
+        </svg>
+        <span>ML Studio</span>
       </a>
-
-      <div class="action-pill">
-        <span class="nav-active-dot" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        </span>
-        <a class="nav-back" href="{{ streamlit_url }}">&larr; Kembali ke Streamlit</a>
-      </div>
+      <a class="nav-back" href="{{ streamlit_url }}">&larr; Kembali ke Streamlit</a>
     </nav>
 
     <header class="page-head">
       <div>
-        <span class="index-tag">04 / EKSPERIMEN TAMBAHAN &middot; FLASK</span>
-        <h1>Pengenalan <span class="muted">angka tulisan tangan.</span></h1>
-        <p>Gambar angka pada matriks 8 &times; 8 atau muat sampel data uji sklearn Digits.</p>
+        <span class="index-tag">04 &nbsp;/&nbsp; EKSPERIMEN TAMBAHAN &middot; FLASK</span>
+        <h1>Pengenalan <em>angka tulisan tangan.</em></h1>
+        <p>Gambar angka pada kisi 8 &times; 8 atau muat sampel data uji sklearn Digits.</p>
       </div>
-      <span class="status-badge"><i></i>Logistic Regression Siap</span>
+      <span class="status-badge"><i></i>Logistic Regression Siap (Flask)</span>
     </header>
 
     <section class="workspace">
@@ -57,28 +51,23 @@
           </div>
         </div>
 
-        <p class="hint">Klik atau seret pada kotak untuk menggambar. Klik kotak menyala untuk menghapus.</p>
+        <p class="hint">Klik atau seret pada kisi untuk menggambar. Klik kotak menyala untuk menghapus.</p>
 
         <div class="btn-row">
-          <button id="run" type="button" class="btn-capsule btn-primary">
-            <span>Prediksi Angka</span>
-            <span class="btn-circle">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-            </span>
-          </button>
-          <button id="clear" type="button" class="btn-capsule btn-secondary">Bersihkan</button>
+          <button id="run" type="button" class="btn-action btn-primary">Prediksi Angka &rarr;</button>
+          <button id="clear" type="button" class="btn-action btn-secondary">Bersihkan</button>
         </div>
       </article>
 
       <article class="panel">
         <div class="pred-hero empty" id="pred-banner">
           <div>
-            <div class="pred-kicker">Angka Terprediksi</div>
+            <div class="pred-kicker">Hasil Prediksi Langsung</div>
             <div id="result" aria-live="polite">&mdash;</div>
           </div>
           <div class="pred-stats">
-            <div>Keyakinan: <strong id="conf">&mdash;</strong></div>
-            <div>Waktu: <strong id="latency">&mdash;</strong></div>
+            <div>Probabilitas tertinggi: <strong id="conf">&mdash;</strong></div>
+            <div>Durasi aktual: <strong id="latency">&mdash;</strong></div>
           </div>
         </div>
 
@@ -89,8 +78,8 @@
 
     <details class="eval-expander">
       <summary>
-        <span>Catatan evaluasi &amp; matriks konfusi ({{ metrics.test_size }} sampel data uji)</span>
-        <span style="font-family:var(--font-mono);font-size:12px;color:var(--primary)">BUKA +</span>
+        <span>Evaluasi historis &amp; matriks kebingungan ({{ metrics.test_size }} sampel uji Digits)</span>
+        <span style="font-family:var(--font-mono);font-size:12px;color:var(--clay)">BUKA +</span>
       </summary>
       <div class="kpi-grid">
         <div class="kpi-box"><small>Akurasi Uji</small><strong>{{ '%.2f'|format(metrics.accuracy * 100) }}%</strong></div>
@@ -98,12 +87,12 @@
         <div class="kpi-box"><small>Recall Makro</small><strong>{{ '%.4f'|format(metrics.report['macro avg'].recall) }}</strong></div>
         <div class="kpi-box"><small>Macro F1</small><strong>{{ '%.4f'|format(metrics.macro_f1) }}</strong></div>
       </div>
-      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-bottom:10px">MATRIKS KONFUSI &mdash; AKTUAL (BARIS) VS PREDIKSI (KOLOM)</div>
-      <div id="cm-host" class="cm-modern-grid" aria-label="Matriks Konfusi 10 kali 10"></div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--cocoa);margin-bottom:10px">MATRIKS KEBINGUNGAN &mdash; AKTUAL (BARIS) VS PREDIKSI (KOLOM)</div>
+      <div id="cm-host" class="cm-modern-grid" aria-label="Matriks Kebingungan 10 kali 10"></div>
     </details>
 
     <footer>
-      <div><strong>ML Studio</strong>Praktikum Machine Learning &mdash; Modul 06 &middot; Informatika UMM</div>
+      <div><strong>ML Studio</strong>Lab Assignment Modul 06 &middot; Informatika UMM &middot; Layanan Flask Terpisah</div>
       <a class="top-link" href="#top">Kembali ke atas &uarr;</a>
     </footer>
   </div>
@@ -125,6 +114,7 @@
     const statusEl = document.getElementById('status');
     const probsEl = document.getElementById('probs');
     const bannerEl = document.getElementById('pred-banner');
+    const runBtn = document.getElementById('run');
 
     const cells = [];
     const previewCells = [];
@@ -136,13 +126,17 @@
         const val = pixels[i];
         if (val > 0) active++;
         sum += val;
-        const shade = Math.round((val * 255) / 16);
-        cells[i].style.background = val > 0 ? `rgb(${Math.max(20, Math.round(20 * shade / 255))}, ${Math.max(61, Math.round(61 + (shade * 0.4)))}, 255)` : '#232428';
+        const ratio = val / 16;
+        const shade = Math.round(ratio * 255);
+        cells[i].style.background = val > 0
+          ? `rgb(${Math.round(153 + 92 * ratio)}, ${Math.round(62 + 116 * ratio)}, ${Math.round(40 + 99 * ratio)})`
+          : '#35241E';
         cells[i].setAttribute('aria-pressed', String(val > 0));
         previewCells[i].style.background = `rgb(${shade}, ${shade}, ${shade})`;
       }
       statActive.textContent = `${active} / 64`;
       statMean.textContent = (sum / 64).toFixed(2);
+      runBtn.disabled = active === 0;
     }
 
     function resetOutput() {
@@ -210,8 +204,7 @@
       resetOutput();
     });
 
-    document.getElementById('run').addEventListener('click', async () => {
-      const runBtn = document.getElementById('run');
+    runBtn.addEventListener('click', async () => {
       runBtn.disabled = true;
       resetOutput();
       const current = revision;
@@ -261,7 +254,7 @@
           statusEl.textContent = err.message;
         }
       } finally {
-        runBtn.disabled = false;
+        runBtn.disabled = pixels.every((v) => v === 0);
       }
     });
 

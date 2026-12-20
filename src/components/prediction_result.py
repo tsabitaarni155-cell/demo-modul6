@@ -2,7 +2,14 @@ import csv
 import html
 import io
 import streamlit as st
-from components.icons import load_svg, sentiment_svg
+from components.icons import load_svg, sentiment_svg, terracotta_svg_uri
+
+EMPTY_ICON_INDEX = {
+    'image_scan': 0,
+    'text_tokens': 1,
+    'tabular_grid': 2,
+    'digit_matrix': 3,
+}
 
 CLASS_DISPLAY_ID = {
     'paper': 'Kertas (paper)',
@@ -28,10 +35,15 @@ def _ranked_csv(ranked: list[tuple[str, float]]) -> str:
 
 
 def render_empty_state(icon_name: str, title: str, subtitle: str) -> None:
-    svg = load_svg(icon_name)
+    idx = EMPTY_ICON_INDEX.get(icon_name)
+    uri = terracotta_svg_uri(idx) if idx is not None else ''
+    if uri:
+        icon_markup = f'<img src="{uri}" width="52" height="52" alt="" aria-hidden="true">'
+    else:
+        icon_markup = load_svg(icon_name).replace('#143DFF', '#993E28').replace('#143dff', '#993E28')
     st.markdown(
         f'<div class="studio-empty">'
-        f'<div class="empty-icon" aria-hidden="true">{svg}</div>'
+        f'<div class="empty-icon" aria-hidden="true">{icon_markup}</div>'
         f'<strong>{html.escape(title)}</strong>'
         f'<p>{html.escape(subtitle)}</p>'
         f'</div>',
@@ -41,7 +53,7 @@ def render_empty_state(icon_name: str, title: str, subtitle: str) -> None:
 
 def render_probability_bars(
     items: list[tuple[str, float]],
-    tone: str = 'blue',
+    tone: str = 'clay',
     fixed_order: bool = False,
 ) -> None:
     ordered = items if fixed_order else sorted(items, key=lambda pair: pair[1], reverse=True)
@@ -86,23 +98,22 @@ def render_prediction_panel(
         if low in ('positive', 'negative', 'neutral'):
             card_cls += f' sentiment-{low}'
         icon_html = sentiment_svg(top_label)
-    elif tone == 'blue':
-        card_cls += ' accent-blue'
+    elif tone in ('blue', 'clay'):
+        card_cls += ' accent-clay'
     elif tone == 'charcoal':
         card_cls += ' accent-charcoal'
 
-    latency_html = f'<span>Waktu proses: {elapsed * 1000:.1f} ms</span>' if elapsed is not None else ''
+    latency_html = f'<span>Durasi aktual: {elapsed * 1000:.1f} ms</span>' if elapsed is not None else ''
     st.markdown(
         f'<div class="pred-reveal" aria-live="polite">'
         f'<div class="{card_cls}">'
-        f'<div class="pred-kicker">Hasil Prediksi</div>'
+        f'<div class="pred-kicker">Hasil Prediksi Langsung</div>'
         f'<div class="pred-class-row">'
-        f'<span class="pred-class-value">{html.escape(_display_label(top_label))}</span>'
-        f'<span class="pred-top-pct">{top_prob:.2%}</span>'
-        f'{icon_html}'
+        f'<span class="pred-class-value">{icon_html}{html.escape(_display_label(top_label))}</span>'
+        f'<span class="pred-conf-num">{top_prob:.2%}</span>'
         f'</div>'
-        f'<div class="pred-metrics-inline">'
-        f'<span>Keyakinan aktual: {top_prob:.2%}</span>'
+        f'<div class="pred-meta-row">'
+        f'<span>Probabilitas kelas tertinggi: {top_prob:.2%}</span>'
         f'{latency_html}'
         f'</div>'
         f'</div>'
@@ -111,32 +122,41 @@ def render_prediction_panel(
     )
 
     if fixed_class_order:
-        bar_items = [(c, values.get(c, 0.0)) for c in fixed_class_order if c in values]
-        render_probability_bars(bar_items, tone='charcoal' if tone == 'charcoal' else 'blue', fixed_order=True)
+        items = [(k, values[k]) for k in fixed_class_order if k in values]
+        render_probability_bars(items, tone=tone, fixed_order=True)
     else:
-        render_probability_bars(ranked, tone='charcoal' if tone == 'charcoal' else 'blue', fixed_order=False)
+        render_probability_bars(ranked, tone=tone, fixed_order=False)
 
     st.download_button(
         'Unduh CSV',
-        _ranked_csv(ranked),
+        data=_ranked_csv(ranked),
         file_name=f'{dl_key}.csv',
         mime='text/csv',
-        key=dl_key,
+        key=f'dl_{dl_key}',
+        type='secondary',
     )
 
 
-def render_token_chips(tokens: list[str], max_len: int) -> None:
+def render_token_chips(tokens: list[str], max_length: int) -> None:
     if not tokens:
         return
+    shown = tokens[:48]
     chips = []
-    for tok in tokens:
-        is_spec = tok in ('[CLS]', '[SEP]', '[UNK]', '[PAD]')
-        cls = 'tok-pill special' if is_spec else 'tok-pill'
-        chips.append(f'<span class="{cls}">{html.escape(tok)}</span>')
+    for idx, tok in enumerate(shown):
+        cls = 'tok-chip special' if (tok.startswith('[') and tok.endswith(']')) else (
+            'tok-chip subword' if tok.startswith('##') else 'tok-chip'
+        )
+        chips.append(
+            f'<span class="{cls}" style="animation-delay:{min(idx * 16, 420)}ms">{html.escape(tok)}</span>'
+        )
+    extra = f'<span class="tok-chip special">+{len(tokens) - len(shown)} token lainnya</span>' if len(tokens) > len(shown) else ''
     st.markdown(
-        f'<div class="token-stream">'
-        f'<div class="token-stream-head"><span>Token WordPiece asli BERT</span><span>{len(tokens)} / {max_len} token</span></div>'
-        f'<div class="token-wrap">{"".join(chips)}</div>'
+        f'<div class="tok-wrap">'
+        f'<div class="tok-head">'
+        f'<span>TOKENISASI WORDPIECE ASLI BERT</span>'
+        f'<span>{len(tokens)} / {max_length} token</span>'
+        f'</div>'
+        f'<div class="tok-cloud">{"".join(chips)}{extra}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
